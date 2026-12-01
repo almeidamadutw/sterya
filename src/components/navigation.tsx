@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon } from '@/components/icon';
+import { supportHref } from '@/lib/support-href';
 export function Navigation({ manager, lab }: { manager: boolean; lab: boolean }) {
   const pathname = usePathname();
   const links = [
@@ -21,5 +22,5 @@ export function Navigation({ manager, lab }: { manager: boolean; lab: boolean })
       aria-current={pathname === link.href ? 'page' : active === link ? 'location' : undefined}>
       <Icon name={link.icon} /><span>{link.title}</span>
     </Link>
-  )}</nav>;
+  )}<a href={supportHref()}><Icon name="support" /><span>Central de suporte</span></a></nav>;
 }

@@ -23,7 +23,7 @@ O mesmo usuário não pode ser usado por duas pessoas. Somente suporte pode emit
 
 1. Suporte ou gestão abre **Usuários > Recuperar acesso**.
 2. Seleciona a pessoa da própria clínica e gera o código.
-3. A pessoa abre **Recuperar acesso** no login, informa usuário/código e escolhe a nova senha.
+3. A pessoa abre **Usar código** no login, informa usuário/código e escolhe a nova senha.
 4. Ela entra novamente. As sessões anteriores perdem o acesso aos dados.
 
 O código de recuperação dura 15 minutos. Um código de ativação não serve para recuperar senha. Reemitir um código revoga o anterior da mesma finalidade. Não é necessário e-mail real.
@@ -39,6 +39,8 @@ O login aceita o formato `usuario@cpe.ceoclub` e também o identificador simples
 No login, **Explorar versão beta** abre `/beta`. Esse ambiente contém somente dados fictícios, mantidos em memória no navegador. Permite navegar, simular movimentações de peças, consultar o histórico e testar pedidos/aprovações de materiais. Os perfis simulados podem ser trocados na tela. Recarregar a página ou clicar em **Reiniciar teste** restaura o cenário inicial. Não há login, consultas ao Supabase ou importação de pacientes nesse ambiente. A beta não altera as permissões dos acessos reais.
 
 ## Dificuldades de acesso
+
+Abra **Central de suporte** no menu ou use o atalho de recuperação no login para registrar um chamado do CPE no CC-ONE HUB. As telas de ativação e recuperação também têm atalho para solicitar um código. Gere e entregue o código pelo fluxo administrativo depois da aprovação do chamado.
 
 - Código inválido/expirado/usado: conferir o usuário, colar o código completo ou solicitar outro código.
 - Muitas tentativas: aguardar a janela de 15 minutos.
