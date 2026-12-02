@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const profile = await requireProfile();
   return <div className="app-shell"><aside className="sidebar"><Brand compact /><div className="workspace"><span className="workspace-dot" /><span>{profile.tenant?.name ?? 'Sua clínica'}<small>CONTROLE DE PROCESSOS</small></span></div>
-    <span className="nav-caption">SEU ESPAÇO</span><Navigation manager={['suporte', 'gestor'].includes(profile.role)} lab={profile.role === 'laboratorio'} />
+    <span className="nav-caption">SEU ESPAÇO</span><Navigation lab={profile.role === 'laboratorio'} />
     <div className="sidebar-bottom"><div className="sidebar-message"><Icon name="lock" size={17} /><p>Mais clareza para<br />cuidar de cada etapa.</p></div><div className="account"><span className="avatar">{profile.full_name.slice(0, 1).toUpperCase()}</span><span>{profile.full_name}<small>{roleNames[profile.role]}</small></span><form action={signOut}><button type="submit" aria-label="Sair da conta" title="Sair da conta"><Icon name="logout" size={18} /></button></form></div></div></aside>
     <div className="app-main"><header className="app-topbar"><span className="breadcrumb">CEO Club <b>/</b> CPE</span><span className="topbar-label"><span className="tiny-dot" /> Controle de processos</span></header><main id="conteudo" className="page-content">{children}</main><footer className="app-footer">CEO Club CPE <span>Uma rotina mais conectada.</span></footer></div></div>;
 }

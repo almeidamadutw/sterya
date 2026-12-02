@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon } from '@/components/icon';
 import { supportHref } from '@/lib/support-href';
-export function Navigation({ manager, lab }: { manager: boolean; lab: boolean }) {
+export function Navigation({ lab }: { lab: boolean }) {
   const pathname = usePathname();
   const links = [
     { href: '/painel', title: 'Visão geral', icon: 'grid' },
@@ -13,7 +13,6 @@ export function Navigation({ manager, lab }: { manager: boolean; lab: boolean })
       { href: '/painel/materiais', title: 'Materiais', icon: 'list' },
       { href: '/painel/materiais/pedidos', title: 'Compras e estoque', icon: 'box' },
     ] : []),
-    ...(manager ? [{ href: '/painel/usuarios', title: 'Usuários', icon: 'users' }] : []),
   ];
   const active = links.findLast(link => pathname === link.href
     || (link.href !== '/painel' && pathname.startsWith(link.href + '/')));

@@ -9,8 +9,8 @@ Sistema de controle de processos da esterilização da Casal Odonto. Acompanha p
 - Login responsivo baseado na proposta aprovada, em azul e branco.
 - Autenticação real no Supabase, sessão em cookies, saída da conta e páginas protegidas.
 - Primeiro acesso com código de uso único, válido por 24 horas.
-- Recuperação sem e-mail, com código gerado por suporte/gestão, válido por 15 minutos.
-- Área de usuários para emitir códigos de ativação e recuperação.
+- Recuperação sem e-mail, com código expedido na Central de Suporte, válido por 15 minutos.
+- Administração de perfis, ativações e integrações do CPE no CEO Club One. O uso dos códigos recebidos continua no CPE.
 - Perfis suporte, gestor, equipe e laboratório; isolamento por clínica e por laboratório.
 - Painel com indicadores reais do banco, listas de peças/laboratórios e estados vazios.
 - Estrutura de dados para PPF/lente, PT, protocolo, PPR, onlay e PSI.
@@ -61,8 +61,10 @@ Variáveis usadas:
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | URL pública do projeto Supabase |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Chave publicável do projeto, limitada pelas permissões/RLS |
+| `SUPABASE_SERVICE_ROLE_KEY` | Credencial do servidor para as operações administrativas encaminhadas pelo CEO Club One |
+| `CENTRAL_SUPPORT_BRIDGE_SECRET` | Segredo exclusivo do CPE nos dois servidores para autenticar o encaminhamento |
 
-A chave privilegiada não é necessária no Next.js. A função `cpe-access` utiliza a credencial disponibilizada pelo próprio ambiente de Edge Functions. Nunca a copie para variáveis `NEXT_PUBLIC_`, arquivos versionados ou mensagens de log.
+O Next.js usa a credencial privilegiada somente no endpoint administrativo. As funções Edge usam a credencial disponibilizada pelo próprio ambiente. Mantenha chaves de serviço e o segredo de assinatura em variáveis exclusivas do servidor.
 
 ## Verificações
 
@@ -73,7 +75,7 @@ npm test
 npm run build
 ```
 
-As migrações ficam em `supabase/migrations/`. O código do backend de acessos fica em `supabase/functions/cpe-access/`. Consulte a versão instalada da CLI com `--help` antes de aplicar migrações ou publicar funções. Use a mesma versão major da CLI da equipe; a v3 diferencia operações locais e remotas.
+As migrações ficam em `supabase/migrations/`. A administração passa por `src/app/api/central-suporte/administracao/route.ts`, e o uso do código passa por `supabase/functions/cpe-access/`. Consulte a versão instalada da CLI com `--help` antes de aplicar migrações ou publicar funções. Use a mesma versão major da CLI da equipe; a v3 diferencia operações locais e remotas.
 
 ## Publicação
 

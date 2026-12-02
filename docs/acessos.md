@@ -11,18 +11,17 @@ O código é de uso único e expira em 24 horas. O código é vinculado ao usuá
 
 ## Criar acesso para outra pessoa
 
-1. Entre com perfil suporte ou gestão.
-2. Abra **Usuários > Primeiro acesso**.
-3. Informe nome, usuário e perfil. Para laboratório, selecione o laboratório da mesma clínica.
-4. Clique em **Gerar código**, copie e entregue o usuário e o código diretamente à pessoa.
-5. Ela aparecerá na lista de usuários após ativar a conta.
+1. No CEO Club One, abra **Central de Suporte → Gerenciar acessos** e selecione o CPE.
+2. Vincule um chamado de acesso aprovado. Informe nome, login e perfil. Para laboratório, selecione um laboratório ativo da Casal Odonto.
+3. Ao criar o acesso, copie o código de ativação e encaminhe pelo canal de acesso da pessoa. Ela escolhe a senha no CPE.
+4. A conta aparece na lista após o uso do código.
 
-O mesmo usuário não pode ser usado por duas pessoas. Somente suporte pode emitir acesso de suporte. O cadastro de laboratórios ainda será implementado; por isso, a emissão de acesso externo depende de um laboratório previamente cadastrado.
+O mesmo usuário não pode ser usado por duas pessoas. As contas CPE são compartilhadas pelas unidades da clínica. A unidade selecionada contextualiza o chamado, e o vínculo de laboratório determina o escopo desse perfil. O suporte autorizado também pode alterar perfil e situação, com auditoria do ticket, autor da operação e data.
 
 ## Recuperar uma senha
 
-1. Suporte ou gestão abre **Usuários > Recuperar acesso**.
-2. Seleciona a pessoa da própria clínica e gera o código.
+1. O suporte abre **Gerenciar acessos** na Central e vincula um chamado aprovado de recuperação.
+2. Seleciona a pessoa da clínica e gera o código.
 3. A pessoa abre **Usar código** no login, informa usuário/código e escolhe a nova senha.
 4. Ela entra novamente. As sessões anteriores perdem o acesso aos dados.
 
@@ -40,7 +39,7 @@ No login, **Explorar versão beta** abre `/beta`. Esse ambiente contém somente 
 
 ## Dificuldades de acesso
 
-Abra **Central de suporte** no menu ou use o atalho de recuperação no login para registrar um chamado do CPE no CC-ONE HUB. As telas de ativação e recuperação também têm atalho para solicitar um código. Gere e entregue o código pelo fluxo administrativo depois da aprovação do chamado.
+Abra **Central de suporte** no menu ou use o atalho de recuperação no login para registrar um chamado do CPE no CEO Club One. As telas de ativação e recuperação também têm atalho para solicitar um código. Entregue o código por canal individual após a aprovação e registre a execução no histórico do chamado.
 
 - Código inválido/expirado/usado: conferir o usuário, colar o código completo ou solicitar outro código.
 - Muitas tentativas: aguardar a janela de 15 minutos.
@@ -48,3 +47,11 @@ Abra **Central de suporte** no menu ou use o atalho de recuperação no login pa
 - Usuário/senha incorretos: conferir as informações ou pedir recuperação.
 
 Nunca compartilhe a senha. A equipe que gera o código não escolhe nem precisa conhecer a senha da pessoa.
+
+## Integração Clinicorp
+
+Em **Central de Suporte → Integrações**, selecione CPE e a unidade. O formulário valida o assinante e o identificador da unidade no Clinicorp antes de atualizar. O token, o usuário da API e o identificador do assinante ficam no Vault da instância CPE, e a tela exibe somente se cada campo está configurado. Os campos de credencial em branco preservam os valores que já foram cadastrados no Vault. Na primeira configuração pela Central, preencha o conjunto completo. A consulta de peças preserva o uso da configuração anterior por unidade até existir uma configuração validada no Vault.
+
+## Publicação coordenada
+
+Use uma credencial de serviço do Supabase CPE no servidor e um `CENTRAL_SUPPORT_BRIDGE_SECRET` exclusivo compartilhado apenas com o servidor do CEO Club One. A Central envia a assinatura para `POST /api/central-suporte/administracao`. Aplique as migrações de contas e Clinicorp antes de disponibilizar o adaptador. Publique a Central e valide as operações em ambiente isolado antes de desativar a ação de emissão antiga em `cpe-access` e aplicar `20261202153900_cpe_retire_local_code_issuance.sql`. A função `cpe-clinicorp-lookup` atualizada depende da migração de Clinicorp.

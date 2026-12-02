@@ -3,6 +3,13 @@ import { clinicorpCredentialsForUnit } from './lookup.ts';
 type Unit = { id: string; name: string; tenantSlug: string };
 type ReadSecret = (key: string) => string | undefined;
 
+export function managedClinicorpCredentials(value: unknown) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const { username, token, subscriberId, revision } = value as Record<string, unknown>;
+  if (typeof username !== 'string' || typeof token !== 'string' || typeof subscriberId !== 'string' || typeof revision !== 'string') return null;
+  return { username, token, subscriberId, revision };
+}
+
 export function clinicorpEdgeCredentials(unit: Unit, secret: ReadSecret) {
   const config = secret('CLINICORP_UNIT_CONFIG');
   const explicit = clinicorpCredentialsForUnit(config, unit.id);
