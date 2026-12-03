@@ -90,3 +90,13 @@ O projeto já está conectado à Vercel pela integração Git. Mudanças posteri
 - [Catálogo de materiais por especialidade](docs/materiais.md)
 - [Identidade e nomes originais](docs/identidade.md)
 - [Validação da primeira entrega](docs/validacao.md)
+
+## Acesso pelo CEO Club Hub
+
+O Hub chama `/api/hub/start`. O aplicativo cria o desafio PKCE e valida o retorno em `/api/hub/callback`. O vínculo corresponde ao UUID do perfil local. O servidor consulta o Hub a cada operação e usa a sessão do usuário local nas políticas RLS. O navegador recebe somente cookies criptografados, HttpOnly, Secure e particionados.
+
+Na Vercel do aplicativo, configure `CEO_HUB_ORIGIN` com a origem HTTPS do Hub, `CEO_HUB_CLIENT_SECRET` com o mesmo segredo de aplicativo do registro central (ao menos 32 caracteres) e `SUPABASE_SERVICE_ROLE_KEY` do projeto local. Os valores privilegiados são exclusivos do servidor. Cadastre as duas URLs HTTPS exatas no registro do Hub.
+
+A migração `hub_native_session_gate` passa a exigir que as sessões autenticadas do PostgREST estejam registradas pelo servidor após a conferência do vínculo. Aplique a migração e as Edge Functions correspondentes em homologação antes da virada. O hook consulta os parâmetros do `authenticator` e interrompe a aplicação se outro hook já estiver configurado ali. Ao usar configuração externa do PostgREST, confirme o hook efetivo. Teste um acesso liberado, outro revogado, uma sessão antiga e o retorno no navegador utilizado pela equipe.
+
+O identificador do CPE no Hub é `sterya`. As permissões locais continuam vinculadas ao perfil, ao laboratório e à clínica. Informe todas as unidades desse tenant no Hub, por nome ou UUID. O banco do CPE atualmente autoriza a clínica inteira, portanto um vínculo mais estreito é recusado. As páginas antigas de ativação, recuperação e gestão de usuários direcionam para a Central de Suporte ou Área de acesso. O painel e a consulta Clinicorp continuam usando a base de dados do CPE.

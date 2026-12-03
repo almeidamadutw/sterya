@@ -1,4 +1,4 @@
-import { AuthShell } from '@/components/auth-shell';
-import { CodeForm } from '@/components/auth-forms';
-export const metadata = { title: 'Recuperar acesso' };
-export default function Recover() { return <AuthShell><CodeForm kind="reset" /></AuthShell>; }
+import { redirect } from 'next/navigation';
+import { hubOrigin } from '@/lib/hub-server';
+export const dynamic = 'force-dynamic';
+export default function Page() { redirect(hubOrigin() + '/acesso/?modo=senha'); }

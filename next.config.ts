@@ -12,7 +12,7 @@ const config: NextConfig = {
   async headers() {
     return [{ source: '/(.*)', headers: [
       { key: 'X-Content-Type-Options', value: 'nosniff' },
-      { key: 'X-Frame-Options', value: 'DENY' },
+      { key: 'Content-Security-Policy', value: "frame-ancestors 'self' " + new URL(process.env.CEO_HUB_ORIGIN || 'https://cc-one-hub.vercel.app').origin },
       { key: 'Referrer-Policy', value: 'same-origin' }
     ] }];
   }
