@@ -24,6 +24,8 @@ O catálogo de 27/11/2026 usa os nomes dos cadastros já existentes no CPE.
 
 Em **Peças → Cadastrar nova peça**, o laboratório é preenchido segundo o procedimento e, quando necessário, a região ou a etapa. Uma troca da sugestão exige justificativa e fica registrada no histórico da peça. Não presumir que toda peça tenha exatamente um laboratório: a infraestrutura da PPR pode exigir fluxo em mais de um responsável.
 
+A busca de pacientes no Clinicorp para o cadastro da peça exibe os resultados de A a Z pelo nome.
+
 ## 3. Identificação por peça
 
 Campos propostos para o cadastro:

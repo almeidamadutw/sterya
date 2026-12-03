@@ -117,7 +117,14 @@ export function ClinicorpPiecePatient({ units, laboratories, children }: {
     setLoading(true);
     try {
       const result = await searchClinicorpPatient(unit, term);
-      if (request === requestNumber.current) setResponse(result);
+      if (request !== requestNumber.current) return;
+      if ('patients' in result) {
+        const patients = [...result.patients].sort((first, second) =>
+          first.name.localeCompare(second.name, 'pt-BR', { sensitivity: 'base' }) || first.id.localeCompare(second.id));
+        setResponse({ patients });
+      } else {
+        setResponse(result);
+      }
     } catch {
       if (request === requestNumber.current) setResponse({ error: 'unavailable' });
     } finally {

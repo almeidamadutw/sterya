@@ -1,13 +1,12 @@
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { EmptyState } from '@/components/empty-state';
-import { catalogPage, catalogPageSize, materialBase, materialQuantity, orderBase } from '@/lib/materials';
+import { catalogPage, catalogPageSize, materialBase, materialGroupsByName, materialQuantity, orderBase } from '@/lib/materials';
 import { stockFilters, stockQuery } from '@/lib/report-queries';
 
 export const metadata = { title: 'Materiais | STERYA' };
 
 type SearchValue = string | string[] | undefined;
-type Category = { id: string; name: string };
 type Material = { id: string; code: string; name: string; variant: string; category_id: string; source_label: string | null; review_note: string | null; purchase_unit: string | null };
 const single = (value: SearchValue) => Array.isArray(value) ? value[0] ?? '' : value ?? '';
 
@@ -26,7 +25,7 @@ export default async function Materials({ searchParams }: {
     supabase.from('material_imports').select('source_filename,source_rows,catalog_items,imported_at').order('imported_at', { ascending: false }).limit(1),
     supabase.from('units').select('id,name').order('name'),
   ]);
-  const categories = (categoriesResult.data ?? []) as Category[];
+  const categories = materialGroupsByName(categoriesResult.data ?? []);
   const categoryNames = new Map(categories.map(c => [c.id, c.name]));
   const materials = (materialsResult.data ?? []) as Material[];
   const total = materialsResult.count ?? 0;

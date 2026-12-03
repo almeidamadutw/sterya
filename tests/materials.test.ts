@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { materialSearch, catalogPage } from '../src/lib/materials.ts';
+import { materialSearch, catalogPage, materialGroupsByName } from '../src/lib/materials.ts';
 import { formatApprovedPurchase, getIFoodMarketLink } from '../src/lib/assisted-purchase.ts';
 
 test('catalog search finds accented names and preserves zero-padded variants', () => {
@@ -16,6 +16,17 @@ test('catalog search treats percent and underscore as literal characters', () =>
 test('catalog pagination rejects malformed or unbounded inputs', () => {
   for (const value of [undefined, '', '0', '-1', '2.4', 'NaN', '1000000']) assert.equal(catalogPage(value), 1);
   assert.equal(catalogPage('3'), 3);
+});
+
+test('groups are displayed by Brazilian Portuguese name without changing the source order', () => {
+  const groups = [
+    { id: '4', name: 'Prótese' },
+    { id: '3', name: 'Cirúrgico' },
+    { id: '2', name: 'Ácido' },
+    { id: '1', name: 'acido' },
+  ];
+  assert.deepEqual(materialGroupsByName(groups).map(group => group.id), ['1', '2', '3', '4']);
+  assert.deepEqual(groups.map(group => group.id), ['4', '3', '2', '1']);
 });
 
 test('approved shopping list preserves each item variant, measure and decimal quantity', () => {

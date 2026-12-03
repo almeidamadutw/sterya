@@ -1,4 +1,4 @@
-import type { MaterialGroup } from '@/lib/materials';
+import { materialGroupsByName, type MaterialGroup } from '@/lib/materials';
 
 export type EditableMaterial = {
   id: string;
@@ -25,7 +25,7 @@ export function MaterialFields({ groups, material, measureInUse, measureRequired
       <label className="field">Especialidade / grupo
         <select name="category" defaultValue={material?.category_id ?? defaultGroup ?? ''} required>
           <option value="" disabled>Selecione</option>
-          {groups.map(group => <option value={group.id} key={group.id}>{group.name}</option>)}
+          {materialGroupsByName(groups).map(group => <option value={group.id} key={group.id}>{group.name}</option>)}
         </select>
       </label>
       <label className="field">Tamanho ou versão

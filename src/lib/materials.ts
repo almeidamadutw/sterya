@@ -17,6 +17,12 @@ export function validMaterialId(value: string) {
 }
 
 export type MaterialGroup = { id: string; name: string };
+
+export function materialGroupsByName(groups: readonly MaterialGroup[]) {
+  return [...groups].sort((first, second) =>
+    first.name.localeCompare(second.name, 'pt-BR', { sensitivity: 'base' }) || first.id.localeCompare(second.id));
+}
+
 export const materialQuantity = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 });
 export const materialDate = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' });
 
