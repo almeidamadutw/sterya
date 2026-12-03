@@ -24,31 +24,6 @@ Deno.serve(async (req: Request) => {
     const body = JSON.parse(raw);
     const action = body.action;
 
-    if (action === 'issue') {
-      // Gateway JWT verification is disabled only because activation/reset are
-      // intentionally unauthenticated. Every admin operation verifies a JWT here.
-      const authorization = req.headers.get('authorization') ?? '';
-      const token = authorization.replace(/^Bearer\s+/i, '');
-      if (!token) throw new AccessError('Entre novamente para continuar.', 401);
-      const { data: identity, error: identityError } = await admin.auth.getUser(token);
-      if (identityError || !identity.user) throw new AccessError('Entre novamente para continuar.', 401);
-      // Query through the caller's JWT so RLS also checks the live session,
-      // active profile and password-reset cutoff before the privileged RPC.
-      const caller = createClient(url, secret, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false } });
-      const { data: profile } = await caller.from('profiles').select('id,role').eq('id', identity.user.id).maybeSingle();
-      if (!profile || !['suporte', 'gestor'].includes(profile.role)) throw new AccessError('Você não tem permissão para gerar códigos.', 403);
-      const username = normalize(body.username);
-      if (!/^[a-z0-9][a-z0-9._-]{2,39}$/.test(username)) throw new AccessError('Informe um usuário válido (3 a 40 caracteres).');
-      if (!['activate', 'reset'].includes(body.kind)) throw new AccessError('Tipo de código inválido.');
-      const code = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
-      const { data, error } = await admin.rpc('issue_access_code', { p_actor: profile.id, p_hash: await digest(code), p_payload: { kind: body.kind, username, full_name: String(body.full_name ?? '').trim(), role: body.role, laboratory_id: body.laboratory_id || null } });
-      if (error) {
-        const known = ['Usuário indisponível', 'Conta indisponível', 'Selecione um laboratório válido', 'Dados inválidos', 'Acesso negado'];
-        throw new AccessError(known.find(m => error.message.includes(m)) ?? 'Não foi possível gerar o código.');
-      }
-      return response({ ...data, code: code.match(/.{1,4}/g)!.join('-') });
-    }
-
     if (!['activate', 'reset'].includes(action)) throw new AccessError('Solicitação inválida.');
     const username = normalize(body.username);
     const code = String(body.code ?? '').replace(/[\s-]/g, '').toUpperCase();

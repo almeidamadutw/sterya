@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
-import { clinicorpEdgeCredentials } from './config.ts';
+import { clinicorpEdgeCredentials, managedClinicorpCredentials } from './config.ts';
 import { lookupClinicorpPatients, parseClinicorpLookup, type ClinicorpLookupResult } from './lookup.ts';
 import { lookupClinicorpProcedures, type ClinicorpProcedureResult } from './procedures.ts';
 
@@ -55,7 +55,18 @@ export async function handleClinicorpRequest(request: Request): Promise<Response
     if (unit.error || tenant.error) return respond({ error: 'unavailable' }, 503);
     if (!unit.data || !tenant.data) return respond({ error: 'denied' }, 403);
 
-    const credentials = clinicorpEdgeCredentials({ ...unit.data, tenantSlug: tenant.data.slug }, key => Deno.env.get(key));
+    let centrallyManaged = null;
+    if (tenant.data.slug === 'casal-odonto') {
+      const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+      if (!serviceKey) return respond({ error: 'unavailable' }, 503);
+      const provider = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      const managed = await provider.rpc('cpe_central_clinicorp_read', { p_clinic_unit: unitId });
+      if (managed.error || (managed.data !== null && !managedClinicorpCredentials(managed.data))) {
+        return respond({ error: 'unavailable' }, 503);
+      }
+      centrallyManaged = managedClinicorpCredentials(managed.data);
+    }
+    const credentials = centrallyManaged ?? clinicorpEdgeCredentials({ ...unit.data, tenantSlug: tenant.data.slug }, key => Deno.env.get(key));
     if (!credentials) return respond({ error: 'not_configured' });
     if (mode === 'procedures') {
       const unitName = unit.data.name.trim().toUpperCase();
