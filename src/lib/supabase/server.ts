@@ -1,12 +1,11 @@
 import 'server-only';
-import { createServerClient } from '@supabase/ssr';
-import { cookies } from 'next/headers';
-export async function createClient() {
-  const store = await cookies();
-  return createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
-    cookies: {
-      getAll: () => store.getAll(),
-      setAll: (values) => { try { values.forEach(({ name, value, options }) => store.set(name, value, options)); } catch { /* Server Components: proxy refreshes cookies. */ } }
-    }
-  });
-}
+import { createClient as createSupabaseClient } from '@supabase/supabase-js';
+import { cache } from 'react';
+import { authorizedSession, databaseConfig } from '@/lib/hub-server';
+
+export const getHubSession = cache(authorizedSession);
+export const createClient = cache(async () => {
+  const { native } = await getHubSession();
+  const { url, publicKey } = databaseConfig();
+  return createSupabaseClient(url, publicKey, {accessToken: async () => native});
+});

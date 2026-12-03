@@ -1,4 +1,4 @@
-import { AuthShell } from '@/components/auth-shell';
-import { CodeForm } from '@/components/auth-forms';
-export const metadata = { title: 'Primeiro acesso' };
-export default function Activate() { return <AuthShell><CodeForm kind="activate" /></AuthShell>; }
+import { redirect } from 'next/navigation';
+import { hubOrigin } from '@/lib/hub-server';
+export const dynamic = 'force-dynamic';
+export default function Page() { redirect(hubOrigin() + '/acesso/?modo=ativar'); }
