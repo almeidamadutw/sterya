@@ -16,8 +16,3 @@ export async function requireProfile() {
   if (!profile) redirect('/login');
   return profile;
 }
-export async function requireManager() {
-  const profile = await requireProfile();
-  if (!['suporte', 'gestor'].includes(profile.role)) redirect('/painel');
-  return profile;
-}

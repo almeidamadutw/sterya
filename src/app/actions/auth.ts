@@ -1,7 +1,6 @@
 'use server';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { requireManager } from '@/lib/auth';
 import { authEmail, normalizeUsername, normalizeCode, passwordError, type ActionState } from '@/lib/validation';
 
 export async function signIn(_previous: ActionState, form: FormData): Promise<ActionState> {
@@ -20,10 +19,10 @@ export async function signOut() {
   await supabase.auth.signOut({ scope: 'local' });
   redirect('/login');
 }
-async function accessRequest(body: Record<string, unknown>, token?: string): Promise<ActionState> {
+async function accessRequest(body: Record<string, unknown>): Promise<ActionState> {
   try {
     const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/cpe-access`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY! },
       body: JSON.stringify(body), cache: 'no-store', signal: AbortSignal.timeout(25000)
     });
     const result = await res.json();
@@ -45,10 +44,3 @@ async function redeem(kind: 'activate' | 'reset', form: FormData): Promise<Actio
 }
 export async function activate(_previous: ActionState, form: FormData) { return redeem('activate', form); }
 export async function recover(_previous: ActionState, form: FormData) { return redeem('reset', form); }
-export async function issueCode(_previous: ActionState, form: FormData): Promise<ActionState> {
-  await requireManager();
-  const supabase = await createClient();
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) return { error: 'Entre novamente para continuar.' };
-  return accessRequest({ action: 'issue', kind: form.get('kind'), username: form.get('username'), full_name: form.get('full_name'), role: form.get('role'), laboratory_id: form.get('laboratory_id') }, session.access_token);
-}

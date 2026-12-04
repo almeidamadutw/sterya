@@ -104,6 +104,12 @@ async function readClinicorpList(
   }
 }
 
+export async function checkClinicorpBusiness(businessId: string, credentials: Credentials, fetcher: typeof fetch = fetch) {
+  const result = await readClinicorpList('business/list', {}, credentials, fetcher);
+  if ('error' in result) return result.error;
+  return result.rows.some(row => identifier(row.id) === businessId) ? null : 'unit_unmapped';
+}
+
 function calendarDay(input: unknown): string | null {
   const raw = (typeof input === 'string' || typeof input === 'number') ? String(input).trim() : '';
   const digits = /^(\d{4})(\d{2})(\d{2})$/.exec(raw);

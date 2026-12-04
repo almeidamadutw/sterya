@@ -2,7 +2,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon } from '@/components/icon';
-export function Navigation({ manager, lab }: { manager: boolean; lab: boolean }) {
+import { supportHref } from '@/lib/support-href';
+export function Navigation({ lab }: { lab: boolean }) {
   const pathname = usePathname();
   const links = [
     { href: '/painel', title: 'Visão geral', icon: 'grid' },
@@ -12,7 +13,6 @@ export function Navigation({ manager, lab }: { manager: boolean; lab: boolean })
       { href: '/painel/materiais', title: 'Materiais', icon: 'list' },
       { href: '/painel/materiais/pedidos', title: 'Compras e estoque', icon: 'box' },
     ] : []),
-    ...(manager ? [{ href: '/painel/usuarios', title: 'Usuários', icon: 'users' }] : []),
   ];
   const active = links.findLast(link => pathname === link.href
     || (link.href !== '/painel' && pathname.startsWith(link.href + '/')));
@@ -21,5 +21,5 @@ export function Navigation({ manager, lab }: { manager: boolean; lab: boolean })
       aria-current={pathname === link.href ? 'page' : active === link ? 'location' : undefined}>
       <Icon name={link.icon} /><span>{link.title}</span>
     </Link>
-  )}</nav>;
+  )}<a href={supportHref()}><Icon name="users" /><span>Abrir chamado no Hub</span></a></nav>;
 }

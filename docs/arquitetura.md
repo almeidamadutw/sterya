@@ -18,6 +18,8 @@ O Supabase é a fonte de verdade. Dados de negócio, perfis, permissões e códi
 | `private.access_codes` | Somente hashes dos códigos, validade, finalidade e consumo |
 | `private.audit_events` | Emissão e utilização de códigos |
 | `private.rate_limits` | Contagem de tentativas por janela de 15 minutos |
+| `private.central_support_operations` | Operação administrativa, unidade, chamado, autor e controle de repetição |
+| `private.central_clinicorp_units` | Referência ao segredo de cada unidade no Vault e versão para evitar sobrescritas |
 
 Foi criada a clínica Casal Odonto com unidades Sorocaba e Salto. Não há pacientes importados nesta entrega. Usuários são globalmente únicos; para múltiplos clientes, pode-se usar `clinica.usuario` sem alterar a tela de acesso.
 
@@ -25,12 +27,12 @@ Foi criada a clínica Casal Odonto com unidades Sorocaba e Salto. Não há pacie
 
 | Perfil | Escopo nesta entrega |
 | --- | --- |
-| Suporte | Dados da própria clínica e emissão de códigos para seus perfis |
-| Gestor | Dados da própria clínica e emissão de códigos para gestão/equipe/laboratório |
+| Suporte | Dados e operação da própria clínica |
+| Gestor | Dados e operação da própria clínica conforme as permissões de gestão |
 | Equipe | Peças e laboratórios da própria clínica; somente o próprio perfil |
 | Laboratório | Somente as peças atribuídas a seu laboratório e o próprio cadastro |
 
-Gestores não emitem nem recuperam acessos de suporte. Nenhum usuário promove seu próprio perfil diretamente pela API. O suporte também fica limitado à clínica à qual pertence. A separação é aplicada por RLS no banco, inclusive quando a API é chamada diretamente.
+A Central de Suporte valida a aprovação do chamado e a permissão da conta que executa a operação. O CPE recebe a solicitação assinada do servidor da Central, valida a origem e revê o escopo da Casal Odonto. As sessões normais do CPE continuam limitadas pelos perfis e pelas políticas RLS.
 
 As tabelas de negócio possuem acesso de leitura por RLS. O CRUD operacional de peças e laboratórios será adicionado por migrações específicas na próxima etapa, sem abrir gravação genérica para usuários autenticados.
 
@@ -38,9 +40,9 @@ As tabelas de negócio possuem acesso de leitura por RLS. O CRUD operacional de 
 
 O identificador visível é um usuário, com sufixo comercial `@cpe.ceoclub`. O identificador simples e o sufixo anterior `@ceoclubcpe` continuam aceitos para compatibilidade. Internamente, o Supabase Auth utiliza um identificador de e-mail técnico; não envia e-mail de ativação ou recuperação. A identidade real é confirmada pela senha e pelo código emitido pelo responsável.
 
-Os códigos têm 128 bits aleatórios, são armazenados somente como SHA-256, vinculados a usuário/clínica/perfil/finalidade e utilizados mediante reserva atômica. A reemissão revoga o código anterior da mesma finalidade. Ativação dura 24 horas; recuperação dura 15 minutos. Tentativas de resgate são limitadas a 12 por janela de 15 minutos por origem identificada pelo gateway.
+Os códigos têm 128 bits derivados de um segredo do servidor e do identificador único de cada operação. Somente o hash SHA-256 é armazenado. Os códigos são vinculados a usuário, clínica, perfil e finalidade e utilizados mediante reserva atômica. A reemissão revoga o código anterior da mesma finalidade. Ativação dura 24 horas. Recuperação dura 15 minutos. Tentativas de resgate são limitadas a 12 por janela de 15 minutos por origem identificada pelo gateway.
 
-`cpe-access` aceita ativação/recuperação antes do login e faz sua própria verificação. Por isso, a checagem JWT do gateway fica desligada exclusivamente nesta função. A ação administrativa `issue` exige JWT validado com `getUser`, perfil ativo e sessão aceita pelo RLS antes de executar as rotinas privilegiadas. As RPCs de códigos são inacessíveis aos papéis `anon` e `authenticated`.
+`cpe-access` resgata os códigos antes do login e faz a verificação da validade, da finalidade e do usuário. O endpoint administrativo em `cpe-hub-support` valida a credencial dedicada do Hub antes de acessar o banco. As RPCs administrativas e de códigos são exclusivas do servidor.
 
 Após recuperação, `sessions_valid_after` bloqueia imediatamente os dados para sessões antigas, inclusive tokens de acesso ainda não expirados. A pessoa precisa entrar novamente. Perfis e permissões vêm de tabela protegida, nunca de `user_metadata` editável.
 

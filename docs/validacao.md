@@ -41,3 +41,9 @@ Os dados sintéticos e contas de teste são removidos antes da entrega. As telas
 - RLS ativa nas três tabelas; leitura anônima e inserção direta pelo perfil autenticado bloqueadas nas permissões. Leitura limitada a suporte, gestor e equipe da mesma clínica pelas políticas.
 - Typecheck, lint, nove testes e build de produção concluídos. Os novos testes cobrem normalização de busca, zeros à esquerda em versões, caracteres literais de pesquisa e paginação inválida.
 - O catálogo usa dados reais em `/painel/materiais`; a beta permanece uma simulação. Esta validação não inclui inspeção visual autenticada no navegador publicado.
+
+## Administração central — 02/12/2026
+
+- TypeScript, ESLint, build Next.js e 31 testes. Verificação de tipos Deno nas duas funções Edge atualizadas.
+- Teste HTTP local com provedor simulado para assinatura, listagem por clínica, emissão de código, campos de integração protegidos e redirecionamento da antiga página de usuários.
+- PostgreSQL isolado com substituto local do Vault para restrições por clínica, repetição de operações, revogação de códigos, validação de perfis e proteção de leitura das credenciais. A homologação do adaptador, da redenção e da configuração no Clinicorp exige o ambiente de teste com os serviços reais.
