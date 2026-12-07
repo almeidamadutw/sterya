@@ -81,15 +81,25 @@ Deno.serve(async (request: Request) => {
   const { data: unit, error: unitError } = await admin.from('units').select('id,name,clinicorp_business_id').eq('tenant_id', tenant.id)
     .eq('name', input.unit === 'salto' ? 'Salto' : 'Sorocaba').maybeSingle();
   if (unitError || !unit) return respond({ error: 'Unidade do CPE indisponível.' }, 503);
+  const isAccount = input.action.startsWith('account.') || input.action === 'accounts.list';
+  let hubOnly = false;
+  if (isAccount) {
+    const { data, error } = await admin.rpc('cpe_hub_only');
+    if (error) return respond({ error: 'Não foi possível consultar as regras de acesso do CPE.' }, 503);
+    hubOnly = data === true;
+    if (hubOnly && (input.action === 'account.create' || input.action === 'account.code')) {
+      return respond({ error: 'Gerencie o acesso do STERYA pela conta do CEO Club Hub.' }, 410);
+    }
+  }
   if (input.action === 'accounts.list') {
     const [profiles, laboratories] = await Promise.all([
       admin.from('profiles').select('id,full_name,username,role,active,laboratory_id').eq('tenant_id', tenant.id).order('full_name').order('id'),
       admin.from('laboratories').select('id,name').eq('tenant_id', tenant.id).eq('active', true).order('name'),
     ]);
     if (profiles.error || laboratories.error) return respond({ error: 'Não foi possível carregar os acessos do CPE.' }, 503);
-    return respond({ ok: true, accountScope: 'tenant', capabilities: ['account.create', 'account.update', 'account.code'],
+    return respond({ ok: true, accountScope: 'tenant', capabilities: hubOnly ? ['account.update'] : ['account.create', 'account.update', 'account.code'],
       accountLoginLabel: 'Usuário do CPE', accountEditableFields: ['name', 'role', 'status'],
-      accountCodeKinds: [{ value: 'reset', label: 'Recuperar acesso' }],
+      accountCodeKinds: hubOnly ? [] : [{ value: 'reset', label: 'Recuperar acesso' }],
       roles: Object.entries(roleNames).map(([value, label]) => ({ value, label })),
       accountFields: [{ key: 'laboratory_id', label: 'Laboratório', type: 'select', roles: ['laboratorio'], required: true,
         options: laboratories.data.map(({ id, name }) => ({ value: id, label: name })) }],

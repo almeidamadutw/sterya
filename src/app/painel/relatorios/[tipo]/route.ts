@@ -10,7 +10,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ tipo
   const { tipo } = await params;
   if (tipo !== 'estoque' && tipo !== 'pedidos' && tipo !== 'pecas') return new Response(null, { status: 404, headers });
   const profile = await getProfile();
-  if (!profile) return new Response('Entre no CPE para baixar o relatório.', { status: 401, headers });
+  if (!profile) return new Response('Entre no CEO Club Hub para baixar o relatório.', { status: 401, headers });
   if (!mayReadReport(tipo, profile.role)) return new Response('Acesso indisponível para este perfil.', { status: 403, headers });
 
   try {

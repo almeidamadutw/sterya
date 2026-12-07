@@ -11,3 +11,7 @@ verify_jwt = false
 [functions.cpe-hub-support]
 # The function validates a dedicated Hub credential stored as a hash in Vault.
 verify_jwt = false
+
+[functions.cpe-hub-auth]
+# The Hub verifies the STERYA Vercel identity and only exposes this app's grant.
+verify_jwt = false

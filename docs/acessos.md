@@ -55,3 +55,42 @@ Em **Central de Suporte → Integrações**, selecione CPE e a unidade. O formul
 ## Publicação coordenada
 
 Configure a credencial dedicada no Vault do Hub e o hash SHA-256 correspondente no Vault do CPE, com o nome `cpe_hub_support_token_sha256`. O Hub chama a função Edge `cpe-hub-support` de servidor a servidor. Aplique as migrações de contas e Clinicorp antes de atualizar o conector e `cpe-clinicorp-lookup`. Valide a emissão pelo Hub e o resgate normal do código antes de publicar a retirada da tela anterior e aposentar o emissor legado em `cpe-access`.
+
+## Entrada única pelo CEO Club Hub
+
+O botão STERYA na área de trabalho do Hub inicia o fluxo em
+`https://sterya.vercel.app/hub/start`. O Hub valida a conta e o vínculo e devolve
+um código de uso único ao callback `https://sterya.vercel.app/hub/callback`.
+O CPE abre o painel normal com o mesmo perfil, a clínica e, para laboratórios,
+o laboratório vinculado. O menu do painel traz **Voltar ao Hub**.
+
+Um perfil existente reaproveita o UUID nativo, histórico e permissões. O primeiro
+acesso a um perfil novo cria o UUID reservado, sem senha local. A cobertura do
+CPE é por clínica e inclui as unidades nativas dessa clínica. Um perfil de
+laboratório só pode operar na clínica e no laboratório vinculados.
+
+### Publicar e testar a entrada única
+
+1. Aplique `supabase/migrations/20261207182500_cpe_hub_session.sql` no projeto
+   Supabase do STERYA (`kxhawonmgcsqkdthakci`). A chave de corte inicia desligada.
+2. Publique `cpe-hub-auth`, `cpe-hub-support` e `cpe-access` no mesmo projeto.
+   A função de autenticação usa a credencial de serviço automática do Supabase.
+   O Hub precisa confiar na identidade OIDC de produção de `cczone/sterya`.
+   Para um ambiente sem OIDC, configure `HUB_APP_SECRET` no Next e o mesmo segredo
+   dedicado no Hub. Em uma prévia com Hub próprio, configure `HUB_ORIGIN` no Next
+   e `STERYA_HUB_ORIGIN` na função Edge.
+3. Publique o app e configure o Hub para iniciar e retornar nas URLs acima.
+   Valide o painel com uma conta vinculada existente, o provisionamento de uma
+   conta nova, um perfil de laboratório, um escopo divergente e o encerramento
+   da sessão central. Abra também uma peça e a busca do Clinicorp pela sessão do
+   Hub para conferir o acesso aos dados reais.
+4. Com a entrada central verificada, aplique
+   `supabase/cutover/require_hub_session.sql`. As rotas antigas de login,
+   ativação e recuperação redirecionam para o Hub, os códigos locais são
+   aposentados e as sessões locais perdem acesso ao banco pela RLS.
+   A página inicial continua exibindo a marca do STERYA e o acesso ao Hub.
+
+O token enviado ao navegador é opaco. A função Edge confirma a sessão do Hub
+em cada requisição protegida e entrega o token nativo apenas ao servidor do
+STERYA. Os conectores de suporte e Clinicorp continuam usando suas credenciais
+dedicadas.

@@ -16,6 +16,9 @@ class AccessError extends Error {
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   if (req.method !== 'POST') return response({ error: 'Método não permitido.' }, 405);
+  const { data: hubRequired, error: switchError } = await admin.rpc('cpe_hub_only');
+  if (switchError) return response({ error: 'Serviço temporariamente indisponível.' }, 503);
+  if (hubRequired === true) return response({ error: 'Use o CEO Club Hub para ativar ou recuperar seu acesso.' }, 410);
   let claimed: { hash: string; lease: string } | null = null;
   try {
     if (Number(req.headers.get('content-length') ?? 0) > 16000) throw new AccessError('Solicitação inválida.');

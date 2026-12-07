@@ -16,6 +16,7 @@
   "dependencies": {
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.119.2",
+    "@vercel/oidc": "5.0.2",
     "next": "16.4.6",
     "pdfmake": "0.2.20",
     "react": "19.3.1",
