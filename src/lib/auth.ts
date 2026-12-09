@@ -1,9 +1,10 @@
 import 'server-only';
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
+import { cookies, headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import { hubOnly, getHubSession } from '@/lib/hub-entry';
-import { hubUrl } from '@/lib/hub-protocol';
+import { embeddedSessionCookie, hubUrl } from '@/lib/hub-protocol';
 
 export type Profile = { id: string; tenant_id: string; username: string; full_name: string; role: string; laboratory_id: string | null; active: boolean; tenant?: { name: string } | null };
 export const getProfile = cache(async () => {
@@ -22,6 +23,9 @@ export const getProfile = cache(async () => {
 export async function requireProfile() {
   const profile = await getProfile();
   if (!profile) {
+    if ((await cookies()).has(embeddedSessionCookie) || (await headers()).get('sec-fetch-dest') === 'iframe') {
+      redirect('/hub/indisponivel?embed=1');
+    }
     if (await hubOnly()) redirect(hubUrl('/espaco/').href);
     redirect('/login');
   }

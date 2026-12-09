@@ -1,11 +1,15 @@
+import { hubOrigin } from './hub-origin';
+
 export * from '../../supabase/functions/_shared/cpe-hub-protocol';
 
-const defaultHub = 'https://cc-one-hub.vercel.app';
+export const embeddedFlowCookie = '__Host-sterya-hub-embedded-flow';
+export const embeddedSessionCookie = '__Host-sterya-hub-embedded-session';
 
-function hubOrigin(value = process.env.HUB_ORIGIN ?? defaultHub) {
-  const url = new URL(value);
-  if (url.protocol !== 'https:' || url.href !== url.origin + '/') throw new Error('Invalid Hub origin');
-  return url.origin;
+export function hubCookieOptions(embedded: boolean) {
+  const base = { httpOnly: true, secure: true, path: '/' } as const;
+  return embedded
+    ? { ...base, sameSite: 'none' as const, partitioned: true }
+    : { ...base, sameSite: 'lax' as const };
 }
 
 export function hubUrl(path: '/espaco/' | '/acesso/' | '/api/hub') {

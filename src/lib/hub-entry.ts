@@ -2,7 +2,7 @@ import 'server-only';
 import { getVercelOidcToken } from '@vercel/oidc';
 import { cache } from 'react';
 import { cookies } from 'next/headers';
-import { nativeClaims, opaque, record, roles, sessionCookie } from './hub-protocol';
+import { embeddedSessionCookie, hubCookieOptions, nativeClaims, opaque, record, roles, sessionCookie } from './hub-protocol';
 
 const supabase = () => process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const publicKey = () => process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
@@ -33,7 +33,8 @@ export async function callBridge(body: object) {
 }
 
 export const storedHubSession = cache(async () => {
-  const value = (await cookies()).get(sessionCookie)?.value;
+  const store = await cookies();
+  const value = (store.get(embeddedSessionCookie) ?? store.get(sessionCookie))?.value;
   return value && opaque.test(value) ? value : null;
 });
 
@@ -54,9 +55,12 @@ export const getHubSession = cache(async () => {
 });
 
 export async function closeHubSession() {
+  const store = await cookies();
+  const embedded = store.has(embeddedSessionCookie);
   const token = await storedHubSession();
   if (token) {
     try { await callBridge({ action: 'close', token }); } catch { /* Clear the browser cookie regardless. */ }
   }
-  (await cookies()).set(sessionCookie, '', { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 0 });
+  store.set(embedded ? embeddedSessionCookie : sessionCookie, '', { ...hubCookieOptions(embedded), maxAge: 0 });
+  return embedded;
 }

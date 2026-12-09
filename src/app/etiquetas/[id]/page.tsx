@@ -1,9 +1,12 @@
+import Link from 'next/link';
+import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { requireProfile } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { procedureNames } from '@/lib/validation';
 import { PrintLabelButton } from '@/components/print-label-button';
 import { cabinetBoxLabel } from '@/lib/piece-cabinet';
+import { embeddedSessionCookie } from '@/lib/hub-protocol';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Etiqueta 50 × 30 mm | STERYA' };
@@ -13,6 +16,7 @@ const date = (raw: string | null) => raw
 
 export default async function LabelPage({ params }: { params: Promise<{id:string}> }) {
   await requireProfile();
+  const embedded = (await cookies()).has(embeddedSessionCookie);
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const supabase = await createClient();
@@ -43,7 +47,10 @@ export default async function LabelPage({ params }: { params: Promise<{id:string
         .sterya-print-label {border:none!important;margin:0!important;box-shadow:none!important}
       }
     `}</style>
-    <div className="label-utility"><span>Prévia real da etiqueta 50 × 30 mm</span><PrintLabelButton /></div>
+    <div className="label-utility">
+      {embedded && <Link href={`/painel/pecas/${piece.id}`}>Voltar à peça</Link>}
+      <span>Prévia real da etiqueta 50 × 30 mm</span><PrintLabelButton />
+    </div>
     <div className="sterya-print-label" aria-label="Etiqueta protética da Casal Odonto">
       <div className="label-header">CASAL ODONTO · CONTROLE PROTÉTICO</div>
       <div className="label-patient">{piece.patient_name}</div>

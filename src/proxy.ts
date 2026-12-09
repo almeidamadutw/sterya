@@ -1,7 +1,15 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { embeddedSessionCookie, sessionCookie } from '@/lib/hub-protocol';
+
 export async function proxy(request: NextRequest) {
-  if (process.env.STERYA_HUB_ONLY === 'true' || request.cookies.has('__Host-sterya-hub-session')) {
+  if (request.headers.get('sec-fetch-dest') === 'iframe' && request.nextUrl.pathname.startsWith('/painel')
+    && !request.cookies.has(embeddedSessionCookie)) {
+    const response = NextResponse.redirect(new URL('/hub/indisponivel?embed=1', request.url));
+    response.headers.set('Cache-Control', 'private, no-store');
+    return response;
+  }
+  if (process.env.STERYA_HUB_ONLY === 'true' || request.cookies.has(sessionCookie) || request.cookies.has(embeddedSessionCookie)) {
     const response = NextResponse.next({ request });
     response.headers.set('Cache-Control', 'private, no-store');
     return response;

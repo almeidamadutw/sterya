@@ -19,7 +19,8 @@ export async function signIn(_previous: ActionState, form: FormData): Promise<Ac
 }
 export async function signOut() {
   if (await hubOnly() || await storedHubSession()) {
-    await closeHubSession();
+    const embedded = await closeHubSession();
+    if (embedded) redirect('/hub/indisponivel?embed=1&saida=1');
     redirect(hubUrl('/espaco/').href);
   }
   const supabase = await createClient();

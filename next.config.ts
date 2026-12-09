@@ -1,4 +1,6 @@
 import type { NextConfig } from 'next';
+import { hubOrigin } from './src/lib/hub-origin';
+
 const config: NextConfig = {
   serverExternalPackages: ['pdfmake'],
   poweredByHeader: false,
@@ -13,11 +15,21 @@ const config: NextConfig = {
     return [{ source: '/painel/usuarios', destination: 'https://cc-one-hub.vercel.app/suporte/?aba=gerenciar-acessos&sistema=sterya', permanent: false }];
   },
   async headers() {
-    return [{ source: '/(.*)', headers: [
-      { key: 'X-Content-Type-Options', value: 'nosniff' },
-      { key: 'X-Frame-Options', value: 'DENY' },
-      { key: 'Referrer-Policy', value: 'same-origin' }
-    ] }];
+    const frameAncestors = { key: 'Content-Security-Policy', value: `frame-ancestors ${hubOrigin()}` };
+    const hideHandoffUrl = { key: 'Referrer-Policy', value: 'no-referrer' };
+    return [
+      { source: '/(.*)', headers: [
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Referrer-Policy', value: 'same-origin' },
+      ] },
+      { source: '/((?!(?:painel(?:/|$)|etiquetas/[^/]+/?$|hub/(?:start|callback|indisponivel)/?$)).*)',
+        headers: [{ key: 'X-Frame-Options', value: 'DENY' }] },
+      { source: '/painel/:path*', headers: [frameAncestors] },
+      { source: '/etiquetas/:id', headers: [frameAncestors] },
+      { source: '/hub/start', headers: [hideHandoffUrl] },
+      { source: '/hub/callback', headers: [frameAncestors, hideHandoffUrl] },
+      { source: '/hub/indisponivel', headers: [frameAncestors] },
+    ];
   }
 };
 export default config;

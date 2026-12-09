@@ -1,9 +1,11 @@
 import Link from 'next/link';
+import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { requireProfile } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { procedureNames, statusNames } from '@/lib/validation';
 import { cabinetBoxLabel } from '@/lib/piece-cabinet';
+import { embeddedSessionCookie } from '@/lib/hub-protocol';
 import { movePiece, changePiecePriority } from '@/app/actions/pieces';
 
 export const metadata = { title: 'Detalhe da peça | STERYA' };
@@ -39,6 +41,7 @@ export default async function PieceDetail({
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const actor = await requireProfile();
+  const embedded = (await cookies()).has(embeddedSessionCookie);
   const supabase = await createClient();
   const { data: piece, error } = await supabase.from('pieces')
     .select('id,tenant_id,unit_id,patient_name,clinicorp_patient_id,procedure_type,teeth,arch,laboratory_id,laboratory_reference,reference,cabinet_box,status,priority,priority_reason,notes,next_appointment_at,expected_at,sent_at,lab_received_at,lab_dispatched_at,received_at,delivered_at,location,created_at,created_by,updated_by,received_by,delivered_by')
@@ -66,7 +69,7 @@ export default async function PieceDetail({
     : null;
   const warnOccupied = (occupiedBox?.count ?? 0) > 0;
   return <>
-    <div className="page-heading"><div><span className="eyebrow"><Link href="/painel/pecas">Peças</Link> / {piece.reference}</span><h1>{piece.patient_name}<span className="heading-dot">.</span></h1><p>{procedureNames[piece.procedure_type] ?? piece.procedure_type} · {labName}</p></div><Link className="button secondary" href={`/etiquetas/${piece.id}`} target="_blank" rel="noopener noreferrer">Imprimir etiqueta 50 × 30 mm</Link></div>
+    <div className="page-heading"><div><span className="eyebrow"><Link href="/painel/pecas">Peças</Link> / {piece.reference}</span><h1>{piece.patient_name}<span className="heading-dot">.</span></h1><p>{procedureNames[piece.procedure_type] ?? piece.procedure_type} · {labName}</p></div><Link className="button secondary" href={`/etiquetas/${piece.id}`} target={embedded ? undefined : '_blank'} rel="noopener noreferrer">Imprimir etiqueta 50 × 30 mm</Link></div>
     {query.criada && <p className="notice success" role="status">Peça cadastrada.{box != null && ' Caixa do armário: ' + box + '.'}</p>}
     {query.sucesso && <p className="notice success" role="status">Movimentação registrada no histórico, com data e responsável.</p>}
     {query.erro && <p className="notice error" role="alert">Operação recusada. Confira o status atual, as permissões e os campos obrigatórios.</p>}

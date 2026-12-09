@@ -1,12 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { callBridge } from '@/lib/hub-entry';
-import { flowCookie, flowFrom, opaque, sessionCookie } from '@/lib/hub-protocol';
+import { embeddedFlowCookie, embeddedSessionCookie, flowCookie, flowFrom, hubCookieOptions, opaque, sessionCookie } from '@/lib/hub-protocol';
 
 export async function GET(request: NextRequest) {
+  const { searchParams } = request.nextUrl;
+  const embedded = searchParams.get('embed') === '1';
+  const stateCookie = embedded ? embeddedFlowCookie : flowCookie;
   let session: { value: string; maxAge: number } | null = null;
   try {
-    const { searchParams } = request.nextUrl;
-    const cookie = request.cookies.get(flowCookie)?.value;
+    const cookie = request.cookies.get(stateCookie)?.value;
     const flow = cookie && cookie.length <= 200 ? flowFrom(JSON.parse(cookie), searchParams.get('state')) : null;
     const code = searchParams.get('code');
     if (flow && code && opaque.test(code)) {
@@ -18,10 +20,16 @@ export async function GET(request: NextRequest) {
     }
   } catch { /* Return a safe retry page for invalid or unavailable access. */ }
 
-  const response = NextResponse.redirect(new URL(session ? '/painel' : '/hub/indisponivel', request.url), 303);
-  const options = { httpOnly: true, sameSite: 'lax', secure: true, path: '/' } as const;
-  response.cookies.set(flowCookie, '', { ...options, maxAge: 0 });
-  if (session) response.cookies.set(sessionCookie, session.value, { ...options, maxAge: session.maxAge });
+  const target = new URL(session ? '/painel' : '/hub/indisponivel', request.url);
+  if (!session && embedded) target.searchParams.set('embed', '1');
+  const response = NextResponse.redirect(target, 303);
+  const options = hubCookieOptions(embedded);
+  response.cookies.set(stateCookie, '', { ...options, maxAge: 0 });
+  if (session) {
+    response.cookies.set(embedded ? embeddedSessionCookie : sessionCookie, session.value, {
+      ...options, maxAge: session.maxAge,
+    });
+  }
   response.headers.set('Cache-Control', 'private, no-store');
   response.headers.set('Referrer-Policy', 'no-referrer');
   return response;
