@@ -44,9 +44,12 @@ async function openNativeSession(value: HubIdentity, token: string) {
   const { grant, user } = value;
   const admin = adminClient();
   const input = profileInput(value);
-  const { data: allowed, error: scopeError } = await admin.rpc('cpe_hub_validate_identity', input);
+  const [{ data: allowed, error: scopeError }, { data: { user: existing } }] = await Promise.all([
+    admin.rpc('cpe_hub_validate_identity', input),
+    admin.auth.admin.getUserById(grant.subject),
+  ]);
   if (scopeError || allowed !== true) return null;
-  let { data: { user: native } } = await admin.auth.admin.getUserById(grant.subject);
+  let native = existing;
   if (grant.provision) {
     const email = 'hub-' + grant.subject + '@acesso.sterya.app';
     if (!native) {
