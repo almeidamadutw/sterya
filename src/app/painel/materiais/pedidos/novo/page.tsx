@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { MaterialOrderComposer } from '@/components/material-order-composer';
 import { orderBase, type PurchaseItem } from '@/lib/materials';
+import { canManageCatalog } from '@/lib/catalog-access';
 import { createClient } from '@/lib/supabase/server';
 
 export default async function NewOrderPage({ searchParams }: {
@@ -8,12 +9,13 @@ export default async function NewOrderPage({ searchParams }: {
 }) {
   const { material, cadastro, unidade } = await searchParams;
   const supabase = await createClient();
-  const [materials, units, groups] = await Promise.all([
+  const [materials, units, groups, canEdit] = await Promise.all([
     supabase.from('materials').select('id,name,variant,code,purchase_unit').eq('active', true)
       .not('purchase_unit', 'is', null).order('name').order('variant')
       .overrideTypes<PurchaseItem[], { merge: false }>(),
     supabase.from('units').select('id,name').order('name'),
     supabase.from('material_categories').select('id,code,name').order('sort_order'),
+    canManageCatalog(supabase),
   ]);
   const initial = materials.data?.find(item => item.id === material)?.id;
   const initialUnit = units.data?.find(unit => unit.id === unidade)?.id;
@@ -32,8 +34,9 @@ export default async function NewOrderPage({ searchParams }: {
           groups={groups.data}
           essentials={groups.data.find(group => group.code === 'essenciais')?.id}
           initial={initial}
-          initialUnit={initialUnit}
-          startWithRegistration={cadastro === '1'}
+          initialUnit={initialUnit ?? (units.data.length === 1 ? units.data[0].id : undefined)}
+          canEditCatalog={canEdit}
+          startWithRegistration={canEdit && cadastro === '1'}
         />}
     </section>
   </>;

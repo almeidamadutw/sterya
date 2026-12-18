@@ -26,7 +26,7 @@ As versões claras, como tamanhos de luvas, fio retrator com zeros à esquerda e
 
 A pesquisa aceita nome, tamanho, versão ou código, sem diferenciar acentos ou maiúsculas. O filtro por grupo pode ser combinado com a busca. Os grupos aparecem de A a Z no filtro e nos formulários de materiais e compras. A listagem mostra até 40 itens por página.
 
-Suporte, gestão e equipe consultam o catálogo da própria clínica. Laboratórios externos não têm acesso. As três tabelas têm RLS; clientes autenticados recebem apenas leitura, sem escrita direta. A equipe pode cadastrar e editar materiais e registrar entradas e baixas pela interface. As escritas passam por rotinas transacionais que validam o perfil e a clínica.
+Suporte, gestão e equipe consultam o catálogo da própria clínica. Laboratórios externos não têm acesso. As três tabelas têm RLS; clientes autenticados recebem apenas leitura, sem escrita direta. A equipe registra entradas, baixas e pedidos nas unidades autorizadas. Com uma só unidade disponível, o formulário de pedido já a seleciona. Criar ou editar um item do catálogo, inclusive durante a compra, afeta toda a clínica e exige acesso interno a todas as unidades. O banco verifica essa permissão ao salvar, mesmo quando a tela já estava aberta.
 
 ## Estrutura e importação
 

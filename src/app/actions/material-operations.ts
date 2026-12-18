@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireProfile } from '@/lib/auth';
+import { canManageCatalog } from '@/lib/catalog-access';
 import { createClient } from '@/lib/supabase/server';
 import { materialBase, orderBase, orderPriorities, validMaterialId, type PurchaseItem } from '@/lib/materials';
 
@@ -45,6 +46,9 @@ const denied = { error: 'Acesso restrito à equipe da clínica.' };
 async function persistMaterial(form: FormData, fromPurchase = false) {
   const supabase = await internalClient();
   if (!supabase) return denied;
+  if (!await canManageCatalog(supabase)) {
+    return { error: 'Para alterar o catálogo compartilhado, é preciso ter acesso a todas as unidades da clínica.' };
+  }
   const id = fromPurchase ? '' : field(form, 'id');
   const measure = field(form, 'measure');
   if (fromPurchase && !measure) return { error: 'Informe a unidade de medida, como pacote, rolo ou caixa.' };

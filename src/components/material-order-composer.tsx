@@ -9,13 +9,14 @@ import { materialBase, orderPriorities, type MaterialGroup, type PurchaseItem } 
 
 type OrderRow = { key: number; material: string };
 
-export function MaterialOrderComposer({ materials, units, groups, essentials, initial, initialUnit, startWithRegistration }: {
+export function MaterialOrderComposer({ materials, units, groups, essentials, initial, initialUnit, canEditCatalog, startWithRegistration }: {
   materials: PurchaseItem[];
   units: { id: string; name: string }[];
   groups: MaterialGroup[];
   essentials?: string;
   initial?: string;
   initialUnit?: string;
+  canEditCatalog: boolean;
   startWithRegistration: boolean;
 }) {
   const [savedItems, setSavedItems] = useState<PurchaseItem[]>([]);
@@ -62,12 +63,14 @@ export function MaterialOrderComposer({ materials, units, groups, essentials, in
       <div className="material-order-lines">
         <div className="section-title purchase-lines-heading">
           <h2>Itens da lista</h2>
-          <button type="button" className="button secondary" onClick={() => dialog.current?.showModal()}>
+          {canEditCatalog && <button type="button" className="button secondary" onClick={() => dialog.current?.showModal()}>
             Cadastrar novo item
-          </button>
+          </button>}
         </div>
         {registered && <p className="notice success" role="status">{registered}</p>}
-        {!available.length && <p>Cadastre o primeiro item ou complete a unidade de medida de um item do catálogo.</p>}
+        {!available.length && <p>{canEditCatalog
+          ? 'Cadastre o primeiro item ou complete a unidade de medida de um item do catálogo.'
+          : 'Peça à gestão para cadastrar um item com unidade de medida no catálogo.'}</p>}
         {rows.map((row, index) => {
           const current = available.find(material => material.id === row.material);
           return <div className="material-order-line" key={row.key}>
@@ -105,7 +108,7 @@ export function MaterialOrderComposer({ materials, units, groups, essentials, in
       <p className="operations-muted">Só aparecem itens com unidade de medida preenchida. <Link href={materialBase}>Consultar catálogo</Link></p>
     </MaterialOperationForm>
 
-    <dialog className="purchase-item-dialog" ref={dialog} aria-labelledby="purchase-item-title">
+    {canEditCatalog && <dialog className="purchase-item-dialog" ref={dialog} aria-labelledby="purchase-item-title">
       <div className="section-title">
         <h2 id="purchase-item-title">Cadastrar item de compra</h2>
         <button type="button" className="button secondary" onClick={() => dialog.current?.close()}>Fechar</button>
@@ -116,6 +119,6 @@ export function MaterialOrderComposer({ materials, units, groups, essentials, in
       }}>
         <MaterialFields groups={groups} defaultGroup={essentials} measureRequired />
       </MaterialOperationForm>
-    </dialog>
+    </dialog>}
   </>;
 }
