@@ -47,3 +47,9 @@ Os dados sintéticos e contas de teste são removidos antes da entrega. As telas
 - TypeScript, ESLint, build Next.js e 31 testes. Verificação de tipos Deno nas duas funções Edge atualizadas.
 - Teste HTTP local com provedor simulado para assinatura, listagem por clínica, emissão de código, campos de integração protegidos e redirecionamento da antiga página de usuários.
 - PostgreSQL isolado com substituto local do Vault para restrições por clínica, repetição de operações, revogação de códigos, validação de perfis e proteção de leitura das credenciais. A homologação do adaptador, da redenção e da configuração no Clinicorp exige o ambiente de teste com os serviços reais.
+
+## Unidades da equipe no Hub
+
+Validação de 18/12/2026 com dados fictícios. O [teste local de banco](../tests/run-hub-units.mjs) usa as migrações do CPE com PostgreSQL isolado em PGlite. Execute `node --test tests/run-hub-units.mjs` com `@electric-sql/pglite` instalado ou `PGLITE_MODULE` apontando para o módulo `dist/index.js`. Para incluir a consulta de perfis anteriores, defina `STERYA_HUB_DIRECTORY_SQL` com o caminho do arquivo `supabase/legacy-directory/sterya.sql` do Hub.
+
+A regressão cobre unidades válidas e inválidas, acesso a peças e eventos, pedidos, itens, saldos, movimentações, catálogo, perfis com acesso integral, laboratório, revogação e mudança de lotação. No teste de integração pelo Hub, use uma conta de equipe de uma unidade. Confira a lista de unidades, os relatórios, a busca do Clinicorp e a recusa de acesso a uma peça ou pedido de outra unidade. Repita após trocar a unidade no Hub.

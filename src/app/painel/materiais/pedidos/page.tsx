@@ -3,6 +3,7 @@ import { EmptyState } from '@/components/empty-state';
 import { Icon } from '@/components/icon';
 import { catalogPage, materialBase, materialDate, orderBase, orderNextStep, orderPriorities, orderPriorityLabel, orderStates } from '@/lib/materials';
 import { requireProfile } from '@/lib/auth';
+import { canManageCatalog } from '@/lib/catalog-access';
 import { createClient } from '@/lib/supabase/server';
 import { orderFilters, orderQuery } from '@/lib/report-queries';
 
@@ -19,9 +20,10 @@ export default async function OrdersPage({ searchParams }: {
   const page = catalogPage(params.pagina);
   const supabase = await createClient();
   const query = orderQuery(supabase, { state, priority, requestedUnit });
-  const [orders, units] = await Promise.all([
+  const [orders, units, canEdit] = await Promise.all([
     query.range((page - 1) * pageSize, page * pageSize - 1),
     supabase.from('units').select('id,name').order('name'),
+    canManageCatalog(supabase),
   ]);
   const unitId = units.data?.find(unit => unit.id === requestedUnit)?.id;
   const unitNames = new Map(units.data?.map(unit => [unit.id, unit.name]));
@@ -45,7 +47,7 @@ export default async function OrdersPage({ searchParams }: {
       <div><h1>Compras e estoque</h1><p>Acompanhe seus pedidos da aprovação ao recebimento.</p></div>
       <div className="material-toolbar">
         <a download className="button secondary" href={orderListLink(state, priority, 1, "/painel/relatorios/pedidos")}>Baixar PDF dos pedidos</a>
-        <Link className="button secondary" href={orderBase + '/novo?cadastro=1' + (unitId ? '&unidade=' + unitId : '')}>Cadastrar item</Link>
+        {canEdit && <Link className="button secondary" href={orderBase + '/novo?cadastro=1' + (unitId ? '&unidade=' + unitId : '')}>Cadastrar item</Link>}
         <Link className="button primary" href={orderBase + '/novo' + unitQuery}>Novo pedido</Link>
       </div>
     </div>

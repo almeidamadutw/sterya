@@ -1,12 +1,15 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { saveMaterial } from '@/app/actions/material-operations';
 import { MaterialFields } from '@/components/material-fields';
 import { MaterialOperationForm } from '@/components/material-operation-form';
 import { materialBase } from '@/lib/materials';
+import { canManageCatalog } from '@/lib/catalog-access';
 import { createClient } from '@/lib/supabase/server';
 
 export default async function NewMaterialPage() {
   const supabase = await createClient();
+  if (!await canManageCatalog(supabase)) redirect(materialBase);
   const { data, error } = await supabase.from('material_categories').select('id,name').order('sort_order');
   return <>
     <div className="page-heading">

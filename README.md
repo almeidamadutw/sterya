@@ -11,7 +11,7 @@ Sistema de controle de processos da esterilização da Casal Odonto. Acompanha p
 - Primeiro acesso com código de uso único, válido por 24 horas.
 - Recuperação sem e-mail, com código expedido na Central de Suporte, válido por 15 minutos.
 - Administração de perfis, ativações e integrações do CPE no CEO Club Hub. O uso dos códigos recebidos continua no CPE.
-- Perfis suporte, gestor, equipe e laboratório; isolamento por clínica e por laboratório.
+- Perfis suporte, gestor, equipe e laboratório. O [acesso pelo Hub](docs/acessos.md#entrada-única-pelo-ceo-club-hub) respeita a clínica, as unidades autorizadas para a equipe e o laboratório vinculado.
 - Painel com indicadores reais do banco, listas de peças/laboratórios e estados vazios.
 - Estrutura de dados para PPF/lente, PT, protocolo, PPR, onlay e PSI.
 - Beta aberta em `/beta`, com dados fictícios e simulação local de peças, histórico, filtros, perfis e pedidos de materiais.

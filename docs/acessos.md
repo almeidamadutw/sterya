@@ -16,7 +16,7 @@ O código é de uso único e expira em 24 horas. O código é vinculado ao usuá
 3. Ao criar o acesso, copie o código de ativação e encaminhe pelo canal de acesso da pessoa. Ela escolhe a senha no CPE.
 4. A conta aparece na lista após o uso do código.
 
-O mesmo usuário não pode ser usado por duas pessoas. As contas CPE são compartilhadas pelas unidades da clínica. A unidade selecionada contextualiza o chamado, e o vínculo de laboratório determina o escopo desse perfil. O suporte autorizado também pode alterar perfil e situação, com auditoria do ticket, autor da operação e data.
+O mesmo usuário não pode ser usado por duas pessoas. As contas locais anteriores abrangem as unidades da clínica. Para restringir a equipe por unidade, use o [acesso pelo Hub](#entrada-única-pelo-ceo-club-hub). A unidade selecionada contextualiza o chamado, e o vínculo de laboratório determina o escopo desse perfil. O suporte autorizado também pode alterar perfil e situação, com auditoria do ticket, autor da operação e data.
 
 ## Recuperar uma senha
 
@@ -64,15 +64,31 @@ um código de uso único ao callback `https://sterya.vercel.app/hub/callback`.
 O CPE abre o painel normal com o mesmo perfil, a clínica e, para laboratórios,
 o laboratório vinculado. O menu do painel traz **Voltar ao Hub**.
 
-Um perfil existente reaproveita o UUID nativo, histórico e permissões. O primeiro
-acesso a um perfil novo cria o UUID reservado, sem senha local. A cobertura do
-CPE é por clínica e inclui as unidades nativas dessa clínica. Um perfil de
-laboratório só pode operar na clínica e no laboratório vinculados.
+O primeiro acesso a um perfil criado pelo Hub usa o UUID reservado, sem senha local.
+Para o perfil **Equipe** em **Esterilização / Protético**, selecione somente as
+unidades autorizadas na clínica conectada. Uma pessoa de Salto, por exemplo, vê
+peças, etiquetas, pedidos, estoque e relatórios de Salto. Para mudar as unidades,
+ajuste o vínculo no Hub e abra novamente o CPE. A nova sessão com unidades
+diferentes invalida as sessões anteriores desse perfil.
+
+O banco confere o vínculo da conta com a clínica e as unidades. Uma unidade
+estranha ou uma lista vazia impede a entrada. O diretório de perfis anteriores
+omite identidades gerenciadas pelo Hub. O catálogo de materiais e o cadastro de
+laboratórios continuam comuns à clínica. Só perfis internos com todas as
+unidades podem alterar o catálogo ou ver peças antigas sem unidade. O
+laboratório mantém a consulta de suas próprias peças.
+
+Contas locais anteriores conservam o UUID e a abrangência da clínica. Perfis
+de suporte, gestão e laboratório continuam exigindo o conjunto completo de
+unidades no vínculo. O perfil de laboratório só opera no laboratório atribuído.
 
 ### Publicar e testar a entrada única
 
 1. Aplique `supabase/migrations/20261207182500_cpe_hub_session.sql` no projeto
    Supabase do STERYA (`kxhawonmgcsqkdthakci`). A chave de corte inicia desligada.
+   Aplique também a migração `cpe_hub_team_units` antes de publicar a interface
+   e habilitar vínculos de equipe por unidade. Na instalação posterior do diretório,
+   use a versão do Hub que filtra perfis gerenciados. Confira os [testes de escopo](validacao.md#unidades-da-equipe-no-hub).
 2. Publique `cpe-hub-auth`, `cpe-hub-support` e `cpe-access` no mesmo projeto.
    A função de autenticação usa a credencial de serviço automática do Supabase.
    O Hub precisa confiar na identidade OIDC de produção de `cczone/sterya`.

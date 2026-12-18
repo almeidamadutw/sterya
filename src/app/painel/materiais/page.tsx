@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { canManageCatalog } from '@/lib/catalog-access';
 import { createClient } from '@/lib/supabase/server';
 import { EmptyState } from '@/components/empty-state';
 import { catalogPage, catalogPageSize, materialBase, materialGroupsByName, materialQuantity, orderBase } from '@/lib/materials';
@@ -18,12 +19,13 @@ export default async function Materials({ searchParams }: {
   const page = catalogPage(single(params.page));
   const supabase = await createClient();
   const query = stockQuery(supabase, { q, category });
-  const [materialsResult, categoriesResult, totalResult, importResult, unitsResult] = await Promise.all([
+  const [materialsResult, categoriesResult, totalResult, importResult, unitsResult, canEdit] = await Promise.all([
     query.range((page - 1) * catalogPageSize, page * catalogPageSize - 1),
     supabase.from('material_categories').select('id,name').order('sort_order'),
     supabase.from('materials').select('id', { count: 'exact', head: true }).eq('active', true),
     supabase.from('material_imports').select('source_filename,source_rows,catalog_items,imported_at').order('imported_at', { ascending: false }).limit(1),
     supabase.from('units').select('id,name').order('name'),
+    canManageCatalog(supabase),
   ]);
   const categories = materialGroupsByName(categoriesResult.data ?? []);
   const categoryNames = new Map(categories.map(c => [c.id, c.name]));
@@ -53,7 +55,7 @@ export default async function Materials({ searchParams }: {
       <div className="material-toolbar">
         <a download className="button secondary" href={linkToPage(1, "/painel/relatorios/estoque")}>Baixar PDF do estoque</a>
         <Link className="button secondary" href={orderBase + unitSearch}>Pedidos de compra</Link>
-        <Link className="button primary" href={materialBase + '/novo'}>Novo material</Link>
+        {canEdit && <Link className="button primary" href={materialBase + '/novo'}>Novo material</Link>}
       </div>
     </div>
     <section className="panel catalog-origin"><div><h2>Catálogo por especialidade</h2><p>{lastImport ? `${lastImport.source_rows} descrições na lista, organizadas em ${lastImport.catalog_items} cadastros após separar tamanhos e versões.` : 'Encontre o material pelo nome, versão ou código.'}</p></div><span className="badge neutral">{totalResult.count ?? 0} materiais · {categories.length} grupos</span></section>
@@ -65,7 +67,7 @@ export default async function Materials({ searchParams }: {
     </form>
     <section className="panel">
       <div className="section-title"><div><h2>Materiais do catálogo</h2><p>{failed ? 'Confira a conexão e tente novamente.' : `${total} resultado(s)${q || category ? ' para os filtros selecionados' : ''}.`}</p></div>
-        {unitId && <Link className="button secondary" href={materialBase}>Estoque de todas as unidades</Link>}
+        {unitId && units.length > 1 && <Link className="button secondary" href={materialBase}>Estoque de todas as unidades</Link>}
       </div>
       {failed ? <p className="notice error" role="alert">Não foi possível carregar o catálogo agora. Tente novamente em instantes.</p>
         : materials.length ? <>
@@ -88,7 +90,7 @@ export default async function Materials({ searchParams }: {
                   return <td key={unit.id}>{quantity == null ? 'Não lançado' :
                     materialQuantity.format(quantity) + ' ' + (material.purchase_unit ?? '')}</td>;
                 })}
-                <td><Link className="button secondary" href={materialBase + '/' + material.id + unitSearch}>Estoque e edição</Link></td>
+                <td><Link className="button secondary" href={materialBase + '/' + material.id + unitSearch}>{canEdit ? 'Estoque e edição' : 'Estoque'}</Link></td>
               </tr>)}</tbody>
             </table>
           </div>
