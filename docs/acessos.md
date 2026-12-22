@@ -1,8 +1,14 @@
 # Acesso e administração de usuários
 
+## Entrada no navegador
+
+A página inicial, o login e os favoritos do painel e das etiquetas levam a **Área de trabalho → STERYA**. O Hub pede a identificação quando necessário. A entrada descarta a consulta original e abre a página inicial do aplicativo. Recuperação e ativação abrem a respectiva opção central. Relatórios e a integração de sessão mantêm rotas próprias. O painel incorporado exige o cookie particionado e a validação de perfil pelo servidor.
+
+Nos avisos de divergência, mostre o motivo confirmado pelo sistema ao passar o mouse, ao focar pelo teclado e ao tocar. Na ausência de um motivo registrado, indique o que precisa ser conferido sem presumir uma causa.
+
 ## Primeiro acesso
 
-1. Abra a tela de login e selecione **Ativar com código**.
+1. Abra o [STERYA no CEO Club Hub](https://cc-one-hub.vercel.app/espaco/?app=sterya). Para uma nova conta, selecione a ativação no Hub.
 2. Informe o usuário e o código recebidos do suporte.
 3. Escolha uma senha de 8 a 128 caracteres com letras e números e confirme a senha.
 4. Depois de ativar, entre pelo login.
@@ -13,7 +19,7 @@ O código é de uso único e expira em 24 horas. O código é vinculado ao usuá
 
 1. No CEO Club Hub, abra **Central de Suporte → Gerenciar acessos** e selecione o CPE.
 2. Vincule um chamado de acesso aprovado. Informe nome, login e perfil. Para laboratório, selecione um laboratório ativo da Casal Odonto.
-3. Ao criar o acesso, copie o código de ativação e encaminhe pelo canal de acesso da pessoa. Ela escolhe a senha no CPE.
+3. Ao criar o acesso, copie o código de ativação e encaminhe pelo canal de acesso da pessoa. Ela escolhe a senha no Hub.
 4. A conta aparece na lista após o uso do código.
 
 O mesmo usuário não pode ser usado por duas pessoas. As contas locais anteriores abrangem as unidades da clínica. Para restringir a equipe por unidade, use o [acesso pelo Hub](#entrada-única-pelo-ceo-club-hub). A unidade selecionada contextualiza o chamado, e o vínculo de laboratório determina o escopo desse perfil. O suporte autorizado também pode alterar perfil e situação, com auditoria do ticket, autor da operação e data.
@@ -27,7 +33,7 @@ O mesmo usuário não pode ser usado por duas pessoas. As contas locais anterior
 
 O código de recuperação dura 15 minutos. Um código de ativação não serve para recuperar senha. Reemitir um código revoga o anterior da mesma finalidade. Não é necessário e-mail real.
 
-## Primeira conta de suporte
+## Histórico do acesso local de suporte
 
 A primeira conta precisa de um código inicial emitido pelo responsável técnico, fora do fluxo público. A pedido de Matteo, o acesso inicial será **suporte@cpe.ceoclub**, perfil **suporte**, clínica **Casal Odonto**. O identificador interno é `suporte`. O código inicial anteriormente reservado para `matteo` foi revogado antes do uso. A conta Auth e o perfil são criados quando o novo código é resgatado. O código não é versionado; será entregue diretamente a Matteo. Se expirar, o responsável técnico emite um novo hash com a mesma finalidade no ambiente administrativo do banco.
 
@@ -35,7 +41,7 @@ O login aceita o formato `usuario@cpe.ceoclub` e também o identificador simples
 
 ## Testar sem conta
 
-No login, **Explorar versão beta** abre `/beta`. Esse ambiente contém somente dados fictícios, mantidos em memória no navegador. Permite navegar, simular movimentações de peças, consultar o histórico e testar pedidos/aprovações de materiais. Os perfis simulados podem ser trocados na tela. Recarregar a página ou clicar em **Reiniciar teste** restaura o cenário inicial. Não há login, consultas ao Supabase ou importação de pacientes nesse ambiente. A beta não altera as permissões dos acessos reais.
+O endereço `/beta` continua disponível para demonstrações. Esse ambiente contém somente dados fictícios, mantidos em memória no navegador. Permite navegar, simular movimentações de peças, consultar o histórico e testar pedidos/aprovações de materiais. Os perfis simulados podem ser trocados na tela. Recarregar a página ou clicar em **Reiniciar teste** restaura o cenário inicial. Não há login, consultas ao Supabase ou importação de pacientes nesse ambiente. A beta não altera as permissões dos acessos reais.
 
 ## Dificuldades de acesso
 
@@ -105,7 +111,7 @@ unidades no vínculo. O perfil de laboratório só opera no laboratório atribu�
    `supabase/cutover/require_hub_session.sql`. As rotas antigas de login,
    ativação e recuperação redirecionam para o Hub, os códigos locais são
    aposentados e as sessões locais perdem acesso ao banco pela RLS.
-   A página inicial continua exibindo a marca do STERYA e o acesso ao Hub.
+   A navegação web já passa pelo Hub independentemente dessa mudança no banco.
 
 O token enviado ao navegador é opaco. A função Edge confirma a sessão do Hub
 em cada requisição protegida e entrega o token nativo apenas ao servidor do
