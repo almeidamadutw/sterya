@@ -1,9 +1,10 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { EmptyState } from '@/components/empty-state';
 import { Icon } from '@/components/icon';
 import { catalogPage, materialBase, materialDate, orderBase, orderNextStep, orderPriorities, orderPriorityLabel, orderStates } from '@/lib/materials';
 import { requireProfile } from '@/lib/auth';
-import { canManageCatalog } from '@/lib/catalog-access';
+import { canCreateMaterial } from '@/lib/catalog-access';
 import { createClient } from '@/lib/supabase/server';
 import { orderFilters, orderQuery } from '@/lib/report-queries';
 
@@ -20,22 +21,24 @@ export default async function OrdersPage({ searchParams }: {
   const page = catalogPage(params.pagina);
   const supabase = await createClient();
   const query = orderQuery(supabase, { state, priority, requestedUnit });
-  const [orders, units, canEdit] = await Promise.all([
+  const [orders, units, canCreate] = await Promise.all([
     query.range((page - 1) * pageSize, page * pageSize - 1),
     supabase.from('units').select('id,name').order('name'),
-    canManageCatalog(supabase),
+    canCreateMaterial(supabase),
   ]);
-  const unitId = units.data?.find(unit => unit.id === requestedUnit)?.id;
+  const singleUnit = units.data?.length === 1 ? units.data[0] : undefined;
+  const unitId = singleUnit?.id ?? units.data?.find(unit => unit.id === requestedUnit)?.id;
   const unitNames = new Map(units.data?.map(unit => [unit.id, unit.name]));
   const unitQuery = unitId ? '?unidade=' + unitId : '';
   const orderListLink = (nextState = '', nextPriority?: number, nextPage = 1, path = orderBase) => {
     const search = new URLSearchParams();
-    if (requestedUnit) search.set('unidade', requestedUnit);
+    if (unitId) search.set('unidade', unitId);
     if (nextState) search.set('situacao', nextState);
     if (nextPriority) search.set('prioridade', String(nextPriority));
     if (nextPage > 1) search.set('pagina', String(nextPage));
     return path + (search.size ? '?' + search.toString() : '');
   };
+  if (singleUnit && requestedUnit && requestedUnit !== singleUnit.id) redirect(orderListLink(state, priority));
   const shortcuts = [
     { title: 'Estoque', text: 'Conferir saldo e movimentações', icon: 'box', href: materialBase + unitQuery },
     { title: 'Listas de compra', text: 'Ver os pedidos da unidade', icon: 'list', href: orderListLink() },
@@ -47,7 +50,7 @@ export default async function OrdersPage({ searchParams }: {
       <div><h1>Compras e estoque</h1><p>Acompanhe seus pedidos da aprovação ao recebimento.</p></div>
       <div className="material-toolbar">
         <a download className="button secondary" href={orderListLink(state, priority, 1, "/painel/relatorios/pedidos")}>Baixar PDF dos pedidos</a>
-        {canEdit && <Link className="button secondary" href={orderBase + '/novo?cadastro=1' + (unitId ? '&unidade=' + unitId : '')}>Cadastrar item</Link>}
+        {canCreate && <Link className="button secondary" href={orderBase + '/novo?cadastro=1' + (unitId ? '&unidade=' + unitId : '')}>Cadastrar produto</Link>}
         <Link className="button primary" href={orderBase + '/novo' + unitQuery}>Novo pedido</Link>
       </div>
     </div>
@@ -60,7 +63,7 @@ export default async function OrdersPage({ searchParams }: {
     <form key={orderListLink(state, priority)} className="material-list-filter" action={orderBase} method="get">
       <label className="field">Unidade
         <select name="unidade" defaultValue={unitId ?? ''}>
-          <option value="">Todas as unidades</option>
+          {!singleUnit && <option value="">Todas as unidades</option>}
           {units.data?.map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
         </select>
       </label>

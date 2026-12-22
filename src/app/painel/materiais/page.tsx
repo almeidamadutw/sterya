@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { canManageCatalog } from '@/lib/catalog-access';
+import { canCreateMaterial, canManageCatalog } from '@/lib/catalog-access';
 import { createClient } from '@/lib/supabase/server';
 import { EmptyState } from '@/components/empty-state';
 import { catalogPage, catalogPageSize, materialBase, materialGroupsByName, materialQuantity, orderBase } from '@/lib/materials';
@@ -19,13 +19,14 @@ export default async function Materials({ searchParams }: {
   const page = catalogPage(single(params.page));
   const supabase = await createClient();
   const query = stockQuery(supabase, { q, category });
-  const [materialsResult, categoriesResult, totalResult, importResult, unitsResult, canEdit] = await Promise.all([
+  const [materialsResult, categoriesResult, totalResult, importResult, unitsResult, canEdit, canCreate] = await Promise.all([
     query.range((page - 1) * catalogPageSize, page * catalogPageSize - 1),
     supabase.from('material_categories').select('id,name').order('sort_order'),
     supabase.from('materials').select('id', { count: 'exact', head: true }).eq('active', true),
     supabase.from('material_imports').select('source_filename,source_rows,catalog_items,imported_at').order('imported_at', { ascending: false }).limit(1),
     supabase.from('units').select('id,name').order('name'),
     canManageCatalog(supabase),
+    canCreateMaterial(supabase),
   ]);
   const categories = materialGroupsByName(categoriesResult.data ?? []);
   const categoryNames = new Map(categories.map(c => [c.id, c.name]));
@@ -34,7 +35,7 @@ export default async function Materials({ searchParams }: {
   const lastPage = Math.max(1, Math.ceil(total / catalogPageSize));
   const lastImport = importResult.data?.[0];
   const units = unitsResult.data ?? [];
-  const unitId = units.find(unit => unit.id === single(params.unidade))?.id;
+  const unitId = units.length === 1 ? units[0].id : units.find(unit => unit.id === single(params.unidade))?.id;
   const unitSearch = unitId ? '?unidade=' + unitId : '';
   const visibleUnits = unitId ? units.filter(unit => unit.id === unitId) : units;
   const stock = materials.length ? await supabase.from('material_stock').select('material_id,unit_id,quantity')
@@ -55,7 +56,7 @@ export default async function Materials({ searchParams }: {
       <div className="material-toolbar">
         <a download className="button secondary" href={linkToPage(1, "/painel/relatorios/estoque")}>Baixar PDF do estoque</a>
         <Link className="button secondary" href={orderBase + unitSearch}>Pedidos de compra</Link>
-        {canEdit && <Link className="button primary" href={materialBase + '/novo'}>Novo material</Link>}
+        {canCreate && <Link className="button primary" href={materialBase + '/novo'}>Cadastrar produto</Link>}
       </div>
     </div>
     <section className="panel catalog-origin"><div><h2>Catálogo por especialidade</h2><p>{lastImport ? `${lastImport.source_rows} descrições na lista, organizadas em ${lastImport.catalog_items} cadastros após separar tamanhos e versões.` : 'Encontre o material pelo nome, versão ou código.'}</p></div><span className="badge neutral">{totalResult.count ?? 0} materiais · {categories.length} grupos</span></section>
@@ -90,7 +91,7 @@ export default async function Materials({ searchParams }: {
                   return <td key={unit.id}>{quantity == null ? 'Não lançado' :
                     materialQuantity.format(quantity) + ' ' + (material.purchase_unit ?? '')}</td>;
                 })}
-                <td><Link className="button secondary" href={materialBase + '/' + material.id + unitSearch}>{canEdit ? 'Estoque e edição' : 'Estoque'}</Link></td>
+                <td><Link className="button secondary" href={materialBase + '/' + material.id + unitSearch}>{!material.purchase_unit && canCreate && !canEdit ? 'Preencher medida' : canEdit ? 'Estoque e edição' : 'Estoque'}</Link></td>
               </tr>)}</tbody>
             </table>
           </div>

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { MaterialOrderComposer } from '@/components/material-order-composer';
 import { orderBase, type PurchaseItem } from '@/lib/materials';
-import { canManageCatalog } from '@/lib/catalog-access';
+import { canCreateMaterial } from '@/lib/catalog-access';
 import { createClient } from '@/lib/supabase/server';
 
 export default async function NewOrderPage({ searchParams }: {
@@ -9,15 +9,17 @@ export default async function NewOrderPage({ searchParams }: {
 }) {
   const { material, cadastro, unidade } = await searchParams;
   const supabase = await createClient();
-  const [materials, units, groups, canEdit] = await Promise.all([
+  const [materials, units, groups, canCreate] = await Promise.all([
     supabase.from('materials').select('id,name,variant,code,purchase_unit').eq('active', true)
-      .not('purchase_unit', 'is', null).order('name').order('variant')
-      .overrideTypes<PurchaseItem[], { merge: false }>(),
+      .order('name').order('variant')
+      .overrideTypes<(Omit<PurchaseItem, 'purchase_unit'> & { purchase_unit: string | null })[], { merge: false }>(),
     supabase.from('units').select('id,name').order('name'),
     supabase.from('material_categories').select('id,code,name').order('sort_order'),
-    canManageCatalog(supabase),
+    canCreateMaterial(supabase),
   ]);
-  const initial = materials.data?.find(item => item.id === material)?.id;
+  const ready = materials.data?.filter((item): item is PurchaseItem => Boolean(item.purchase_unit)) ?? [];
+  const missing = canCreate ? materials.data?.filter(item => !item.purchase_unit) ?? [] : [];
+  const initial = ready.find(item => item.id === material)?.id;
   const initialUnit = units.data?.find(unit => unit.id === unidade)?.id;
 
   return <>
@@ -29,14 +31,15 @@ export default async function NewOrderPage({ searchParams }: {
       {materials.error || units.error || groups.error ?
         <p className="notice error" role="alert">Não foi possível carregar o catálogo e as unidades.</p> :
         <MaterialOrderComposer
-          materials={materials.data}
+          materials={ready}
+          missingMeasures={missing}
           units={units.data}
           groups={groups.data}
           essentials={groups.data.find(group => group.code === 'essenciais')?.id}
           initial={initial}
           initialUnit={initialUnit ?? (units.data.length === 1 ? units.data[0].id : undefined)}
-          canEditCatalog={canEdit}
-          startWithRegistration={canEdit && cadastro === '1'}
+          canCreate={canCreate}
+          startWithRegistration={canCreate && cadastro === '1'}
         />}
     </section>
   </>;
