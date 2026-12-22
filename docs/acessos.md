@@ -74,9 +74,10 @@ diferentes invalida as sessões anteriores desse perfil.
 O banco confere o vínculo da conta com a clínica e as unidades. Uma unidade
 estranha ou uma lista vazia impede a entrada. O diretório de perfis anteriores
 omite identidades gerenciadas pelo Hub. O catálogo de materiais e o cadastro de
-laboratórios continuam comuns à clínica. Só perfis internos com todas as
-unidades podem alterar o catálogo ou ver peças antigas sem unidade. O
-laboratório mantém a consulta de suas próprias peças.
+laboratórios continuam comuns à clínica. A [permissão individual de cadastro](materiais.md#uso-e-permissões)
+permite criar produtos e preencher a primeira medida na unidade autorizada.
+A edição geral e a leitura de peças antigas sem unidade exigem acesso interno
+a todas as unidades. O laboratório mantém a consulta de suas próprias peças.
 
 Contas locais anteriores conservam o UUID e a abrangência da clínica. Perfis
 de suporte, gestão e laboratório continuam exigindo o conjunto completo de

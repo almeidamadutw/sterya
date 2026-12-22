@@ -26,7 +26,11 @@ As versões claras, como tamanhos de luvas, fio retrator com zeros à esquerda e
 
 A pesquisa aceita nome, tamanho, versão ou código, sem diferenciar acentos ou maiúsculas. O filtro por grupo pode ser combinado com a busca. Os grupos aparecem de A a Z no filtro e nos formulários de materiais e compras. A listagem mostra até 40 itens por página.
 
-Suporte, gestão e equipe consultam o catálogo da própria clínica. Laboratórios externos não têm acesso. As três tabelas têm RLS; clientes autenticados recebem apenas leitura, sem escrita direta. A equipe registra entradas, baixas e pedidos nas unidades autorizadas. Com uma só unidade disponível, o formulário de pedido já a seleciona. Criar ou editar um item do catálogo, inclusive durante a compra, afeta toda a clínica e exige acesso interno a todas as unidades. O banco verifica essa permissão ao salvar, mesmo quando a tela já estava aberta.
+Suporte, gestão e equipe consultam o catálogo da própria clínica. Laboratórios externos não têm acesso. As três tabelas têm RLS; clientes autenticados recebem apenas leitura, sem escrita direta. A equipe registra entradas, baixas e pedidos nas unidades autorizadas. Com uma só unidade disponível, o formulário de pedido já a seleciona. O catálogo é compartilhado pela clínica. A edição geral exige acesso interno a todas as unidades.
+
+Uma pessoa da equipe com autorização individual de cadastro na unidade pode criar produtos com unidade de medida e preencher uma medida que ainda esteja em branco. A autorização não permite alterar nome, versão, grupo, observações ou uma medida já preenchida. O banco verifica a sessão, a unidade e a autorização em cada gravação. A aprovação de pedidos continua exclusiva da gestão.
+
+O vínculo em `private.material_creators` associa o perfil à unidade da clínica. Ele só vale quando essa unidade integra a sessão ativa do perfil. O suporte pode revogar a permissão removendo o vínculo. Para testar, use o [cenário local de autorização](../tests/run-hub-units.mjs).
 
 ## Estrutura e importação
 
@@ -47,7 +51,9 @@ O PDF e sua carga completa não são versionados no repositório público. O ban
 
 O catálogo importado não tinha saldos ou unidades de medida. Eles são informados pela equipe a partir da contagem real. Para a Ana aprovar, o acesso dela deve estar ativo com perfil Gestão.
 
-O botão **Cadastrar item** na aba de compras abre o mesmo cadastro disponível durante a montagem de um pedido. Use os grupos **Essenciais** e **Outras compras** para itens como papel higiênico. O item salvo fica no catálogo e pode ser usado na lista atual sem perder as informações já preenchidas.
+O botão **Cadastrar produto** na aba de compras abre o mesmo cadastro disponível durante a montagem de um pedido. Use os grupos **Essenciais** e **Outras compras** para itens como papel higiênico. O item salvo fica no catálogo e pode ser usado na lista atual sem perder as informações já preenchidas.
+
+Para usar um produto que já existe, abra **Novo pedido → Preencher medida**. Escolha o produto, informe como é comprado e confira a medida antes de salvar. Ele entra na lista atual. Em **Materiais → Preencher medida**, a mesma operação libera o lançamento do saldo inicial e das movimentações. A quantidade em estoque é independente por unidade.
 
 ## Painel de compras e compra assistida
 

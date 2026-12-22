@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireProfile } from '@/lib/auth';
-import { canManageCatalog } from '@/lib/catalog-access';
+import { canCreateMaterial, canManageCatalog } from '@/lib/catalog-access';
 import { createClient } from '@/lib/supabase/server';
 import { materialBase, orderBase, orderPriorities, validMaterialId, type PurchaseItem } from '@/lib/materials';
 
@@ -46,10 +46,11 @@ const denied = { error: 'Acesso restrito à equipe da clínica.' };
 async function persistMaterial(form: FormData, fromPurchase = false) {
   const supabase = await internalClient();
   if (!supabase) return denied;
-  if (!await canManageCatalog(supabase)) {
-    return { error: 'Para alterar o catálogo compartilhado, é preciso ter acesso a todas as unidades da clínica.' };
-  }
   const id = fromPurchase ? '' : field(form, 'id');
+  const allowed = id ? await canManageCatalog(supabase) : await canCreateMaterial(supabase);
+  if (!allowed) return { error: id
+    ? 'Para editar um produto, é preciso ter acesso a todas as unidades da clínica.'
+    : 'Seu perfil não tem permissão para cadastrar produtos nesta unidade.' };
   const measure = field(form, 'measure');
   if (fromPurchase && !measure) return { error: 'Informe a unidade de medida, como pacote, rolo ou caixa.' };
   const category = field(form, 'category');
@@ -62,12 +63,17 @@ async function persistMaterial(form: FormData, fromPurchase = false) {
     p_measure: measure,
     p_clear_review: form.get('clear_review') === 'on',
   });
+  if (error?.code === '23505') return { error: 'Já existe um produto com esse nome e versão no grupo. Consulte o catálogo em Materiais.' };
   if (error || !data) return { error: feedback(error) ?? 'Material não salvo.' };
   if (!fromPurchase) {
     revalidatePath(materialBase, 'layout');
     return id ? { message: 'Material atualizado.' } : { href: materialBase + '/' + data + '?novo=1' };
   }
-  const item = await supabase.from('materials').select('id,name,variant,code,purchase_unit').eq('id', data)
+  return purchaseItem(supabase, data);
+}
+
+async function purchaseItem(supabase: Awaited<ReturnType<typeof createClient>>, id: string) {
+  const item = await supabase.from('materials').select('id,name,variant,code,purchase_unit').eq('id', id)
     .single().overrideTypes<PurchaseItem, { merge: false }>();
   if (item.error || !item.data) return { error: 'O cadastro foi salvo. Reabra o pedido para selecionar o material.' };
   return { message: 'Item cadastrado.', item: item.data, reset: true };
@@ -79,6 +85,21 @@ export async function saveMaterial(form: FormData) {
 
 export async function registerPurchaseItem(form: FormData) {
   return persistMaterial(form, true);
+}
+
+export async function fillMaterialMeasure(form: FormData) {
+  const supabase = await internalClient();
+  if (!supabase || !await canCreateMaterial(supabase)) return denied;
+  const id = field(form, 'material_id');
+  const measure = field(form, 'measure');
+  if (!validMaterialId(id) || !measure || measure.length > 80) {
+    return { error: 'Selecione o produto e informe a unidade de medida.' };
+  }
+  const { data, error } = await supabase.rpc('cpe_set_initial_material_measure', { p_id: id, p_measure: measure });
+  if (error || !data) return { error: feedback(error) ?? 'Não foi possível salvar a medida.' };
+  if (field(form, 'from_purchase') === '1') return purchaseItem(supabase, data);
+  revalidatePath(materialBase, 'layout');
+  return { message: 'Unidade de medida cadastrada.' };
 }
 
 export async function moveStock(form: FormData) {

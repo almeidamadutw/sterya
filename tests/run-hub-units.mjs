@@ -101,6 +101,7 @@ test('STERYA · autorização do Hub no PostgreSQL', async t => {
   await db.query("insert into units (id,tenant_id,name) values ($1,$2,'Salto')", [foreignUnit, foreignTenant]);
   await db.query("insert into pieces(id,tenant_id,patient_name,procedure_type) values($1,$2,'Exemplo antigo','pt')", [historic, tenant]);
   await migrate(change);
+  await migrate('20261222144510_cpe_material_creation.sql');
 
   await t.test('aceita subconjunto de equipe e rejeita unidade estranha, tenant inválido ou perfil privilegiado parcial', async () => {
     await owner();
@@ -247,5 +248,106 @@ test('STERYA · autorização do Hub no PostgreSQL', async t => {
     }
     await enter(changed);
     await verifyUnit(salto, ownPiece, ownOrder);
+  });
+
+  const buyer = person();
+  await provision(buyer, [salto]);
+  const buyerSession = await start(buyer, [salto]);
+  const canCreate = () => scalar('public.cpe_can_create_material()');
+  const fill = (id, measure) => scalar('public.cpe_set_initial_material_measure($1,$2)', [id, measure]);
+  const grantCreation = () => db.query(
+    'insert into private.material_creators(profile_id,tenant_id,unit_id) values ($1,$2,$3)',
+    [buyer.subject, tenant, salto]);
+  const missing = randomUUID();
+  await owner();
+  await db.query(`insert into materials(id,tenant_id,category_id,name,variant,review_note)
+    values ($1,$2,$3,'Gaze','Estéril','Conferir tamanho')`, [missing, tenant, category]);
+  await grantCreation();
+
+  await t.test('o cadastro é individual e só permite completar a primeira medida, sem editar outros campos', async () => {
+    await enter(oldSession);
+    assert.equal(await canCreate(), true);
+    await start(staff, [salto]);
+    assert.equal(await canCreate(), false);
+    assert.deepEqual(await column('select profile_id from private.material_creators'), []);
+    await denied(grantCreation);
+    await denied(() => save('Produto sem permissão'));
+    await denied(() => fill(missing, 'pacote'));
+
+    await enter(buyerSession);
+    assert.equal(await canCreate(), true);
+    assert.equal(await scalar('public.cpe_can_manage_catalog()'), false);
+    const details = () => scalar('(select to_jsonb(m) from materials m where id=$1)', [missing]);
+    const before = await details();
+    assert.equal(before.purchase_unit, null);
+    await denied(() => scalar("public.save_material($1,$2,'Renomeado','','caixa',true)", [missing, category]));
+    await assert.rejects(() => fill(missing, '  '), { code: 'P0001' });
+    assert.equal(await fill(missing, ' pacote '), missing);
+    await assert.rejects(() => fill(missing, 'outra'), { code: 'P0001' });
+    assert.deepEqual(await details(), { ...before, purchase_unit: 'pacote' });
+  });
+
+  await t.test('produto novo aceita pedidos e estoque apenas em Salto, sem edição nem aprovação', async () => {
+    await enter(buyerSession);
+    await assert.rejects(() => scalar("public.save_material(null,$1,'Sem medida','',null,false)", [category]), { code: 'P0001' });
+    const product = await save('Algodão dental');
+    await assert.rejects(() => save('algodao  dental'), { code: '23505' });
+    await denied(() => scalar("public.save_material($1,$2,'Outro nome','','caixa',false)", [product, category]));
+    await assert.rejects(() => fill(product, 'rolo'), { code: 'P0001' });
+    const orderFor = unit => scalar('public.request_material_order(gen_random_uuid(),$1,null,$2::jsonb,2::smallint)',
+      [unit, JSON.stringify([{ material_id: product, quantity: 1 }, { material_id: missing, quantity: 2 }])]);
+    const stock = (unit, kind) => scalar("public.move_material_stock($1,$2,gen_random_uuid(),$3,1,'Teste')", [unit, product, kind]);
+    const order = await orderFor(salto);
+    await denied(() => scalar("public.advance_material_order($1,gen_random_uuid(),'aprovar',null,null,null)", [order]));
+    assert.equal(await scalar('(select state from material_orders where id=$1)', [order]), 'solicitado');
+    assert.equal(await scalar('(select count(*)::int from material_order_items where order_id=$1)', [order]), 2);
+    await stock(salto, 'inicial');
+    await stock(salto, 'entrada');
+    assert.equal(await scalar('(select quantity::int from material_stock where material_id=$1)', [product]), 2);
+    await stock(salto, 'baixa');
+    assert.equal(await scalar('(select quantity::int from material_stock where material_id=$1)', [product]), 1);
+
+    const manager = person('gestor');
+    await provision(manager, both);
+    await start(manager, both);
+    await scalar("public.advance_material_order($1,gen_random_uuid(),'aprovar',null,null,null)", [order]);
+    await enter(buyerSession);
+    await purchase(order);
+    const receive = (id, quantity) => scalar(
+      "public.advance_material_order($1,gen_random_uuid(),'receber',null,null,$2::jsonb)",
+      [order, JSON.stringify([{ material_id: id, quantity }])]);
+    await receive(product, 1);
+    assert.equal(await scalar('(select state from material_orders where id=$1)', [order]), 'comprado');
+    await receive(missing, 2);
+    assert.equal(await scalar('(select state from material_orders where id=$1)', [order]), 'recebido');
+    assert.equal(await scalar('(select quantity::int from material_stock where material_id=$1)', [product]), 2);
+    assert.equal(await scalar('(select quantity::int from material_stock where material_id=$1)', [missing]), 2);
+    assert.equal(await scalar('(select count(*)::int from material_stock_events where actor_id=$1)', [buyer.subject]), 5);
+    await denied(() => stock(sorocaba, 'entrada'));
+    await denied(() => orderFor(sorocaba));
+    await visible('id', 'units', salto);
+    await visible('unit_id', 'material_stock', salto);
+    await visible('unit_id', 'material_orders', salto);
+  });
+
+  await t.test('o cadastro não acompanha troca de unidade e a revogação vale na sessão aberta', async () => {
+    const cannotCreate = async () => {
+      assert.equal(await canCreate(), false);
+      await denied(() => save('Cadastro fora do vínculo'));
+      await denied(() => fill(missing, 'outra'));
+    };
+    await provision(buyer, [sorocaba]);
+    await start(buyer, [sorocaba]);
+    await cannotCreate();
+    await enter(buyerSession);
+    await cannotCreate();
+    await provision(buyer, [salto]);
+    const current = await start(buyer, [salto]);
+    assert.equal(await canCreate(), true);
+    await owner();
+    await db.query('delete from private.material_creators where profile_id=$1 and unit_id=$2', [buyer.subject, salto]);
+    await enter(current);
+    await cannotCreate();
+    await visible('id', 'units', salto);
   });
 });

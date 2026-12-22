@@ -2,26 +2,30 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { registerPurchaseItem, requestOrder } from '@/app/actions/material-operations';
+import { fillMaterialMeasure, registerPurchaseItem, requestOrder } from '@/app/actions/material-operations';
 import { MaterialFields } from '@/components/material-fields';
 import { MaterialOperationForm } from '@/components/material-operation-form';
 import { materialBase, orderPriorities, type MaterialGroup, type PurchaseItem } from '@/lib/materials';
 
+type ProductResult = Awaited<ReturnType<typeof registerPurchaseItem | typeof fillMaterialMeasure>>;
 type OrderRow = { key: number; material: string };
 
-export function MaterialOrderComposer({ materials, units, groups, essentials, initial, initialUnit, canEditCatalog, startWithRegistration }: {
+export function MaterialOrderComposer({ materials, missingMeasures, units, groups, essentials, initial, initialUnit, canCreate, startWithRegistration }: {
   materials: PurchaseItem[];
+  missingMeasures: Omit<PurchaseItem, 'purchase_unit'>[];
   units: { id: string; name: string }[];
   groups: MaterialGroup[];
   essentials?: string;
   initial?: string;
   initialUnit?: string;
-  canEditCatalog: boolean;
+  canCreate: boolean;
   startWithRegistration: boolean;
 }) {
   const [savedItems, setSavedItems] = useState<PurchaseItem[]>([]);
   const [rows, setRows] = useState<OrderRow[]>([{ key: 0, material: initial ?? '' }]);
   const [registered, setRegistered] = useState('');
+  const [fillingMeasure, setFillingMeasure] = useState(false);
+  const missing = missingMeasures.filter(item => !savedItems.some(saved => saved.id === item.id));
   const next = useRef(1);
   const dialog = useRef<HTMLDialogElement>(null);
   const available = [...materials.filter(item => !savedItems.some(saved => saved.id === item.id)), ...savedItems]
@@ -30,6 +34,11 @@ export function MaterialOrderComposer({ materials, units, groups, essentials, in
   useEffect(() => {
     if (startWithRegistration && dialog.current && !dialog.current.open) dialog.current.showModal();
   }, [startWithRegistration]);
+
+  function openDialog(measure: boolean) {
+    setFillingMeasure(measure);
+    dialog.current?.showModal();
+  }
 
   function addRegisteredItem(item: PurchaseItem) {
     setSavedItems(previous => [...previous.filter(saved => saved.id !== item.id), item]);
@@ -41,7 +50,7 @@ export function MaterialOrderComposer({ materials, units, groups, essentials, in
       if (previous.length >= 50) return previous;
       return [...previous, { key: newKey, material: item.id }];
     });
-    setRegistered(item.name + ' cadastrado no catálogo.');
+    setRegistered(item.name + ' disponível para compra em ' + item.purchase_unit + '.');
     dialog.current?.close();
   }
 
@@ -63,13 +72,18 @@ export function MaterialOrderComposer({ materials, units, groups, essentials, in
       <div className="material-order-lines">
         <div className="section-title purchase-lines-heading">
           <h2>Itens da lista</h2>
-          {canEditCatalog && <button type="button" className="button secondary" onClick={() => dialog.current?.showModal()}>
-            Cadastrar novo item
-          </button>}
+          {canCreate && <div className="material-toolbar">
+            {missing.length > 0 && <button type="button" className="button secondary" onClick={() => openDialog(true)}>
+              Preencher medida
+            </button>}
+            <button type="button" className="button secondary" onClick={() => openDialog(false)}>
+              Cadastrar produto
+            </button>
+          </div>}
         </div>
         {registered && <p className="notice success" role="status">{registered}</p>}
-        {!available.length && <p>{canEditCatalog
-          ? 'Cadastre o primeiro item ou complete a unidade de medida de um item do catálogo.'
+        {!available.length && <p>{canCreate
+          ? (missing.length ? 'Preencha a medida de um produto do catálogo ou cadastre um novo.' : 'Cadastre um produto com unidade de medida para incluí-lo no pedido.')
           : 'Peça à gestão para cadastrar um item com unidade de medida no catálogo.'}</p>}
         {rows.map((row, index) => {
           const current = available.find(material => material.id === row.material);
@@ -108,16 +122,32 @@ export function MaterialOrderComposer({ materials, units, groups, essentials, in
       <p className="operations-muted">Só aparecem itens com unidade de medida preenchida. <Link href={materialBase}>Consultar catálogo</Link></p>
     </MaterialOperationForm>
 
-    {canEditCatalog && <dialog className="purchase-item-dialog" ref={dialog} aria-labelledby="purchase-item-title">
+    {canCreate && <dialog className="purchase-item-dialog" ref={dialog} aria-labelledby="purchase-item-title">
       <div className="section-title">
-        <h2 id="purchase-item-title">Cadastrar item de compra</h2>
+        <h2 id="purchase-item-title">{fillingMeasure ? 'Preencher medida' : 'Cadastrar produto'}</h2>
         <button type="button" className="button secondary" onClick={() => dialog.current?.close()}>Fechar</button>
       </div>
-      <p>Cadastre o item uma vez para usar nesta lista e nas próximas. Exemplo: papel higiênico, grupo Essenciais, unidade pacote.</p>
-      <MaterialOperationForm action={registerPurchaseItem} label="Salvar item" onSaved={result => {
-        if ('item' in result && result.item) addRegisteredItem(result.item);
-      }}>
-        <MaterialFields groups={groups} defaultGroup={essentials} measureRequired />
+      {fillingMeasure ? <p>Confira antes de salvar. A medida vale para toda a clínica e só pode ser preenchida uma vez aqui.</p> :
+        <p>O produto ficará no catálogo compartilhado da clínica. Informe como ele é comprado, por exemplo, em caixa, pacote ou unidade.</p>}
+      <MaterialOperationForm<ProductResult> key={fillingMeasure ? 'measure' : 'create'}
+        action={fillingMeasure ? fillMaterialMeasure : registerPurchaseItem}
+        label={fillingMeasure ? 'Salvar medida' : 'Salvar produto'} onSaved={result => {
+          if ('item' in result && result.item) addRegisteredItem(result.item);
+        }}>
+        {fillingMeasure ? <>
+          <input type="hidden" name="from_purchase" value="1" />
+          <label className="field">Produto sem medida
+            <select name="material_id" defaultValue="" required>
+              <option value="" disabled>Selecione o produto</option>
+              {missing.map(item => <option value={item.id} key={item.id}>
+                {item.name}{item.variant ? ' · ' + item.variant : ''} · {item.code}
+              </option>)}
+            </select>
+          </label>
+          <label className="field">Unidade de medida
+            <input name="measure" placeholder="Ex.: caixa, pacote ou unidade" required maxLength={80} />
+          </label>
+        </> : <MaterialFields groups={groups} defaultGroup={essentials} measureRequired />}
       </MaterialOperationForm>
     </dialog>}
   </>;

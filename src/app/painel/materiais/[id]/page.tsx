@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { moveStock, saveMaterial } from '@/app/actions/material-operations';
+import { fillMaterialMeasure, moveStock, saveMaterial } from '@/app/actions/material-operations';
 import { MaterialFields } from '@/components/material-fields';
 import { MaterialOperationForm } from '@/components/material-operation-form';
 import { materialBase, materialDate, materialQuantity, orderBase, validMaterialId } from '@/lib/materials';
-import { canManageCatalog } from '@/lib/catalog-access';
+import { canCreateMaterial, canManageCatalog } from '@/lib/catalog-access';
 import { createClient } from '@/lib/supabase/server';
 
 const movementNames: Record<string, string> = {
@@ -19,13 +19,14 @@ export default async function MaterialPage({ params, searchParams }: {
   const search = await searchParams;
   if (!validMaterialId(id)) notFound();
   const supabase = await createClient();
-  const [materialResult, groups, units, stock, orderUse, canEdit] = await Promise.all([
+  const [materialResult, groups, units, stock, orderUse, canEdit, canCreate] = await Promise.all([
     supabase.from('materials').select('id,category_id,code,name,variant,purchase_unit,review_note,source_label').eq('id', id).eq('active', true).maybeSingle(),
     supabase.from('material_categories').select('id,name').order('sort_order'),
     supabase.from('units').select('id,name').order('name'),
     supabase.from('material_stock').select('unit_id,quantity').eq('material_id', id),
     supabase.from('material_order_items').select('order_id').eq('material_id', id).limit(1),
     canManageCatalog(supabase),
+    canCreateMaterial(supabase),
   ]);
   if (materialResult.error || groups.error || units.error || stock.error || orderUse.error) {
     return <p className="notice error" role="alert">Não foi possível carregar o material. Recarregue a página.</p>;
@@ -46,9 +47,9 @@ export default async function MaterialPage({ params, searchParams }: {
         {material.purchase_unit && <Link className="button primary" href={orderBase + '/novo?material=' + id + (unit ? '&unidade=' + unit.id : '')}>Pedir material</Link>}
       </div>
     </div>
-    {canEdit && search.novo === '1' && <p className="notice" role="status">Material cadastrado.</p>}
+    {search.novo === '1' && <p className="notice" role="status">Material cadastrado.</p>}
     <section className="panel">
-      <div className="section-title"><h2>Estoque por unidade</h2></div>
+      <div className="section-title"><h2>Estoque por unidade</h2>{material.purchase_unit && <span className="badge">{material.purchase_unit}</span>}</div>
       <div className="material-saldos">
         {units.data.map(item => {
           const quantity = stock.data.find(row => row.unit_id === item.id)?.quantity;
@@ -60,9 +61,14 @@ export default async function MaterialPage({ params, searchParams }: {
         })}
       </div>
       {!unit ? <p>Nenhuma unidade cadastrada.</p> : !material.purchase_unit ?
-        <p className="notice">{canEdit ?
-          <>Preencha a unidade de medida em <a href="#editar-material">Editar material</a> para lançar o estoque.</> :
-          'Peça à gestão para preencher a unidade de medida antes de lançar o estoque.'}</p> :
+        canCreate ? <MaterialOperationForm action={fillMaterialMeasure} label="Salvar medida">
+          <input type="hidden" name="material_id" value={id} />
+          <label className="field">Unidade de medida
+            <input name="measure" placeholder="Ex.: caixa, pacote ou unidade" required maxLength={80} />
+            <small>Confira antes de salvar. A medida vale para toda a clínica e só pode ser preenchida uma vez aqui.</small>
+          </label>
+        </MaterialOperationForm> :
+        <p className="notice">Peça à gestão para preencher a unidade de medida antes de lançar o estoque.</p> :
         <MaterialOperationForm action={moveStock} label={'Registrar em ' + unit.name} key={unit.id + ':' + Boolean(balance)}>
           <input type="hidden" name="material_id" value={id} />
           <input type="hidden" name="unit_id" value={unit.id} />
