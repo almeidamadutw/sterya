@@ -17,3 +17,11 @@ Abra `/beta` diretamente ou clique em **Explorar versão beta** no login. O test
 ## Limites
 
 Todos os registros e alterações são mantidos somente na memória do navegador. A beta não chama o Supabase nem o Clinicorp, não cria contas, não compra materiais e não cancela consultas. Os fluxos são protótipos para avaliação da equipe; sua aprovação orientará a implementação operacional com banco, histórico, permissões e integrações reais. O login e o painel reais continuam protegidos.
+
+## Suporte pelo HUB
+
+Na tela do STERYA, clique em **Modo beta**. O HUB confirma o suporte e o perfil ativo no servidor. Essa tela inicia como Gestão, com as cinco abas disponíveis. Também é possível simular Equipe e Laboratório.
+
+Em **Materiais**, cadastre um produto fictício. Em **Compras e estoque**, faça um pedido, aprove, registre a compra e confirme o recebimento. Volte a **Materiais** para validar o saldo. Reiniciar o teste descarta todo o cenário. A opção **Sair do modo beta** volta ao perfil original. As simulações não alimentam Métricas.
+
+O relatório de produção usa os eventos de peças, pedidos e movimentações manuais. A entrada gerada automaticamente por um recebimento não é contada novamente. O catálogo compartilhado não gera produção por unidade.

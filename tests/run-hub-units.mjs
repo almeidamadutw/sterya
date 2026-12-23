@@ -215,6 +215,30 @@ test('STERYA · autorização do Hub no PostgreSQL', async t => {
       error => error.code === 'PT403');
   });
 
+  if (directory) await t.test('métricas filtram autoria e unidade sem retornar dados operacionais', async () => {
+    await owner();
+    const migration = '20261223142132_hub_team_metrics.sql';
+    await migrate(migration);
+    await migrate(migration);
+    await db.exec("set role anon");
+    const report = (units, subjects, token = 'x'.repeat(43)) =>
+      scalar("public.hub_team_metrics('sterya',$1,$2,$3,current_date-1,current_date+1)", [token,units,subjects]);
+    await assert.rejects(report([salto],[staff.subject],'y'.repeat(43)), { code:'PT403' });
+    assert.deepEqual(await report([sorocaba],[staff.subject]), []);
+    assert.deepEqual(await report([salto],[full.subject]), []);
+    const rows = await report(['salto'],[staff.subject]);
+    assert.deepEqual(rows.map(row => row.action).sort(), [
+      'Peça cadastrada','Peça enviada','Prioridade registrada','Pedido criado','Compra registrada','Entrada no estoque',
+    ].sort());
+    assert.deepEqual(await report([salto],[staff.subject]), rows);
+    for (const row of rows) {
+      assert.deepEqual(Object.keys(row).sort(), ['action','count','day','lastAt','subject','unit']);
+      assert.equal(row.unit, salto);
+      assert.equal(row.subject, staff.subject);
+      assert.equal(row.count, 1);
+    }
+  });
+
   await t.test('revogar encerra a leitura e a gravação. Nova sessão respeita a troca de unidade', async () => {
     await owner();
     const read = units => scalar('public.cpe_hub_read_session($1,$2,$3,$4,$5,$6,$7)', [...grant(staff, units), partial.token]);
