@@ -1,3 +1,6 @@
+import { Suspense } from 'react';
+import Link from 'next/link';
+import { hasSupportBeta } from '@/lib/support-beta';
 import { cookies } from 'next/headers';
 import { Brand } from '@/components/brand';
 import { HubFrameEvent, HubLink } from '@/components/hub-frame';
@@ -9,6 +12,12 @@ import { embeddedSessionCookie, hubUrl } from '@/lib/hub-protocol';
 import { supportHref } from '@/lib/support-href';
 import { signOut } from '@/app/actions/auth';
 export const dynamic = 'force-dynamic';
+
+async function SupportBetaLink({ subject }: { subject: string }) {
+  return await hasSupportBeta(subject)
+    ? <Link href="/beta/suporte" prefetch={false} className="support-beta-link">Modo beta</Link>
+    : null;
+}
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const profile = await requireProfile();
@@ -33,6 +42,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     <div className="app-main">
       <header className="app-topbar">
         <span className="breadcrumb">CEO Club <b>/</b> CPE</span>
+        <Suspense fallback={null}><SupportBetaLink subject={profile.id} /></Suspense>
         {!embedded && <HubLink action="workspace" className="topbar-label" href={hub.href}>Voltar ao Hub</HubLink>}
       </header>
       <main id="conteudo" className="page-content">{children}</main>
