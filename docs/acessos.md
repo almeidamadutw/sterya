@@ -45,7 +45,7 @@ O endereço `/beta` continua disponível para demonstrações. Esse ambiente con
 
 ## Dificuldades de acesso
 
-Use **Abrir chamado no Hub** no menu ou o atalho de recuperação no login para registrar um chamado do CPE no CEO Club Hub. As telas de ativação e recuperação também têm atalho para solicitar um código. Entregue o código por canal individual após a aprovação e registre a execução no histórico do chamado.
+Abra a **Central de Suporte** na barra do Hub ou use o atalho de recuperação no login para registrar um chamado do CPE. As telas de ativação e recuperação também têm atalho para solicitar um código. Entregue o código por canal individual após a aprovação e registre a execução no histórico do chamado.
 
 - Código inválido/expirado/usado: conferir o usuário, colar o código completo ou solicitar outro código.
 - Muitas tentativas: aguardar a janela de 15 minutos.
@@ -68,7 +68,13 @@ O botão STERYA na área de trabalho do Hub inicia o fluxo em
 `https://sterya.vercel.app/hub/start`. O Hub valida a conta e o vínculo e devolve
 um código de uso único ao callback `https://sterya.vercel.app/hub/callback`.
 O CPE abre o painel normal com o mesmo perfil, a clínica e, para laboratórios,
-o laboratório vinculado. O menu do painel traz **Voltar ao Hub**.
+o laboratório vinculado.
+
+Com o STERYA aberto dentro do Hub, use a barra do Hub para voltar à área de
+trabalho, abrir a Central de Suporte ou sair da conta. O painel do STERYA
+mantém a identificação da pessoa, o perfil e os menus operacionais. Em
+sessões independentes, quando disponíveis, o painel conserva os atalhos
+**Abrir chamado no Hub**, **Voltar ao Hub** e **Sair da conta**.
 
 O primeiro acesso a um perfil criado pelo Hub usa o UUID reservado, sem senha local.
 Para o perfil **Equipe** em **Esterilização / Protético**, selecione somente as

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon } from '@/components/icon';
 import { HubLink } from '@/components/hub-frame';
-export function Navigation({ lab, support }: { lab: boolean; support: string }) {
+export function Navigation({ lab, support }: { lab: boolean; support: string | null }) {
   const pathname = usePathname();
   const links = [
     { href: '/painel', title: 'Visão geral', icon: 'grid' },
@@ -21,5 +21,7 @@ export function Navigation({ lab, support }: { lab: boolean; support: string }) 
       aria-current={pathname === link.href ? 'page' : active === link ? 'location' : undefined}>
       <Icon name={link.icon} /><span>{link.title}</span>
     </Link>
-  )}<HubLink action="support" href={support}><Icon name="users" /><span>Abrir chamado no Hub</span></HubLink></nav>;
+  )}
+    {support && <HubLink action="support" href={support}><Icon name="users" /><span>Abrir chamado no Hub</span></HubLink>}
+  </nav>;
 }
