@@ -68,3 +68,14 @@ Cole o link de compartilhamento do mercado para abri-lo em outra aba ou use **Bu
 Na lista de **Materiais**, aplique a pesquisa, o grupo e a unidade desejados. **Baixar PDF do estoque** inclui todas as páginas do catálogo filtrado, com código, material, versão, grupo e saldo das unidades exibidas. Um saldo ainda não lançado aparece por extenso. Zero representa um saldo registrado.
 
 Em **Compras e estoque**, selecione a unidade, a situação e a prioridade, clique em **Filtrar** e depois em **Baixar PDF dos pedidos**. No atalho **Recebimentos**, o PDF usa a mesma seleção de pedidos que aguardam entrega. Cada pedido traz os seus itens, as quantidades pedidas, recebidas e pendentes, o solicitante, a próxima ação e a data. Suporte, gestão e equipe têm acesso aos dois relatórios.
+
+## Compras para conferência no LYVRA
+
+Depois de **Registrar compra**, o LYVRA pode consultar o pedido para conciliar com uma despesa da unidade. Escreva apenas o protocolo da compra no campo de código. Use letras sem acento, números, ponto, sublinhado, barra ou hífen. Guarde observações no campo próprio. Se o código estiver vazio ou fora desse formato, o LYVRA ainda poderá localizar o pedido pelo identificador interno.
+
+- A data corresponde à primeira ação de compra no horário de São Paulo. A confirmação de entregas parciais ou totais mantém essa data e o mesmo identificador.
+- Só entram pedidos em **Comprado** ou **Recebido** com registro da compra. A aprovação sozinha mantém o pedido fora da consulta.
+- O STERYA informa o código, o protocolo permitido, o identificador do pedido, a data e a situação. Os nomes da equipe, as observações e os itens permanecem no STERYA.
+- O recebimento de material atualiza o estoque. O Financeiro confere fornecedor, valor, vencimento e quitação na fonte financeira. A consulta por si só não lança uma despesa.
+
+Veja a [configuração da consulta e do acesso entre servidores](arquitetura.md#consulta-de-compras-pelo-lyvra).
