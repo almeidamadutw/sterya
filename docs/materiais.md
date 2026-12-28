@@ -79,3 +79,21 @@ Depois de **Registrar compra**, o LYVRA pode consultar o pedido para conciliar c
 - O recebimento de material atualiza o estoque. O Financeiro confere fornecedor, valor, vencimento e quitação na fonte financeira. A consulta por si só não lança uma despesa.
 
 Veja a [configuração da consulta e do acesso entre servidores](arquitetura.md#consulta-de-compras-pelo-lyvra).
+
+## Conferência no Métricas do Hub
+
+Em **Métricas**, selecione **STERYA**, o período, a unidade e a colaboradora. Os registros operacionais são agrupados por dia no horário de São Paulo. Consulte a área e o tipo de ação para distinguir o trabalho de cada pessoa.
+
+| Área | O que entra na contagem |
+| --- | --- |
+| Catálogo | Produto cadastrado ou editado, primeira medida preenchida ou conferência concluída |
+| Pedidos | Solicitação com prioridade normal, alta ou urgente, aprovação, recusa e cancelamento |
+| Compras | Compra registrada e cada recebimento parcial ou completo |
+| Estoque | Saldo inicial, entrada avulsa e baixa |
+| Peças | Cadastro, envio, reenvio, prioridade, revisão ou cancelamento |
+| Laboratório | Recebimento no laboratório, início de produção e despacho |
+| Entregas | Recebimento na clínica, entrega ao paciente e estornos |
+
+Um recebimento de pedido conta uma vez, mesmo quando dá entrada em vários materiais. O código de prioridade vale para a solicitação inicial. O último recebimento que conclui o pedido fica identificado como completo quando o histórico permite distingui-lo. A mudança de status posterior de uma peça preserva o resultado de cada etapa anterior.
+
+O catálogo comum passou a manter autoria e data a partir da migração de 28/12/2026. Só entra no total de uma unidade quando a sessão da autora permite identificar uma única unidade. Edições compartilhadas ficam preservadas no histórico privado sem atribuição a uma unidade. A importação inicial, salvamentos sem mudança e atividades do modo beta ficam de fora. Os históricos anteriores de peças, pedidos e estoque continuam disponíveis de acordo com os vínculos ativos no Hub.
