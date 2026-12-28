@@ -39,6 +39,10 @@ test('STERYA · autorização do Hub no PostgreSQL', async t => {
   // Para testar junto ao Hub, aponte a variável ao seu supabase/legacy-directory/sterya.sql.
   const directory = process.env.STERYA_HUB_DIRECTORY_SQL;
   if (directory) await db.exec(await readFile(directory, 'utf8'));
+  else await db.exec(`
+    create schema hub_legacy_directory;
+    create table hub_legacy_directory.credentials(app text primary key, token_hash text not null);
+  `);
 
   const scalar = async (sql, params = []) => (await db.query('select ' + sql + ' as value', params)).rows[0].value;
   const column = async sql => (await db.query(sql)).rows.map(row => Object.values(row)[0]);
@@ -215,9 +219,12 @@ test('STERYA · autorização do Hub no PostgreSQL', async t => {
       error => error.code === 'PT403');
   });
 
-  if (directory) await t.test('métricas filtram autoria e unidade sem retornar dados operacionais', async () => {
+  await t.test('métricas filtram autoria e unidade sem retornar dados operacionais', async () => {
     await owner();
-    const migration = '20261223142132_hub_team_metrics.sql';
+    if (!directory) await db.exec(`insert into hub_legacy_directory.credentials (app,token_hash)
+      values ('sterya',encode(sha256(convert_to(repeat('x',43),'UTF8')), 'hex'));`);
+    await migrate('20261223142132_hub_team_metrics.sql');
+    const migration = '20261228133700_sterya_team_activity_details.sql';
     await migrate(migration);
     await migrate(migration);
     await db.exec("set role anon");
@@ -232,11 +239,49 @@ test('STERYA · autorização do Hub no PostgreSQL', async t => {
     ].sort());
     assert.deepEqual(await report([salto],[staff.subject]), rows);
     for (const row of rows) {
-      assert.deepEqual(Object.keys(row).sort(), ['action','count','day','lastAt','subject','unit']);
+      const expected = ['action','area','count','day','lastAt','subject','unit'];
+      if (row.action === 'Pedido criado') {
+        expected.push('outcome');
+        assert.equal(row.outcome, 'normal');
+      }
+      assert.deepEqual(Object.keys(row).sort(), expected.sort());
       assert.equal(row.unit, salto);
       assert.equal(row.subject, staff.subject);
       assert.equal(row.count, 1);
     }
+  });
+
+  await t.test('a entrada no laboratório é separada da atividade interna e do cadastro da peça', async () => {
+    const laboratoryRows = await scalar(
+      "public.hub_team_metrics('sterya',repeat('x',43),$1,$2,current_date-1,current_date+1)", [[salto],[external.subject]]);
+    assert.equal(laboratoryRows.length, 1);
+    assert.equal(laboratoryRows[0].action, 'Peça recebida no laboratório');
+    assert.equal(laboratoryRows[0].area, 'Laboratório');
+    await assert.rejects(scalar("public.hub_team_metrics('sterya',repeat('x',43),$1,$2,current_date-1,current_date+31)",
+      [[salto],[external.subject]]), { code: '22023' });
+    await assert.rejects(db.exec('select * from private.cpe_catalog_activity'), { code:'42501' });
+  });
+
+  await t.test('produção, entrega e revisão mantêm autoria e resultado do evento à época', async () => {
+    await start(external, both);
+    await scalar("public.transition_piece($1,'iniciar_producao')", [ownPiece]);
+    await scalar("public.transition_piece($1,'despachar')", [ownPiece]);
+    await enter(partial);
+    await scalar("public.transition_piece($1,'receber_clinica',null,'Referência protegida')", [ownPiece]);
+    await scalar("public.transition_piece($1,'entregar_paciente')", [ownPiece]);
+    await scalar("public.transition_piece($1,'solicitar_revisao','Motivo protegido')", [ownPiece]);
+    await owner();
+    await db.exec('set role anon');
+    const rows = await scalar(
+      "public.hub_team_metrics('sterya',repeat('x',43),$1,$2,current_date-1,current_date+1)",
+      [[salto],[external.subject,staff.subject]]);
+    const outcomes = (area,subject) => rows.filter(r => r.area === area && r.subject === subject && r.outcome)
+      .map(r => r.outcome).sort();
+    assert.deepEqual(outcomes('Laboratório', external.subject), ['despachada','em_producao']);
+    assert.deepEqual(outcomes('Entregas', staff.subject), ['entregue','recebida']);
+    assert.deepEqual(outcomes('Peças', staff.subject), ['em_revisao']);
+    assert.deepEqual(outcomes('Laboratório', staff.subject), []);
+    assert.doesNotMatch(JSON.stringify(rows), /protegida|protegido|Exemplo/);
   });
 
   await t.test('revogar encerra a leitura e a gravação. Nova sessão respeita a troca de unidade', async () => {
@@ -352,6 +397,44 @@ test('STERYA · autorização do Hub no PostgreSQL', async t => {
     await visible('id', 'units', salto);
     await visible('unit_id', 'material_stock', salto);
     await visible('unit_id', 'material_orders', salto);
+  });
+
+  await t.test('catálogo, aprovação e entregas parciais respeitam autora e não duplicam o estoque', async () => {
+    const report = (unit, subject) =>
+      scalar("public.hub_team_metrics('sterya',repeat('x',43),$1,$2,current_date-1,current_date+1)", [[unit],[subject]]);
+    await assert.rejects(db.exec('select * from private.cpe_catalog_activity'), { code:'42501' });
+    await owner();
+    const managerId = await scalar("(select id from profiles where role='gestor' limit 1)");
+    await db.exec('set role anon');
+    assert.deepEqual(await report(sorocaba, buyer.subject), []);
+    const activities = await report(salto, buyer.subject);
+    assert.equal(activities.reduce((n,r) => n + r.count, 0),9);
+    const labels = area => activities.filter(row => row.area===area).map(r => r.action).sort();
+    assert.deepEqual(labels('Catálogo'), ['Produto cadastrado','Unidade de medida preenchida'].sort());
+    assert.deepEqual(labels('Estoque'), ['Estoque inicial registrado','Entrada no estoque','Baixa de estoque'].sort());
+    assert.equal(activities.find(r=>r.action==='Pedido criado').outcome, 'alta');
+    assert.deepEqual(activities.filter(r=>r.action==='Recebimento de pedido').map(r=>r.outcome).sort(), ['completo','parcial']);
+    assert.equal(activities.filter(r=>r.area==='Compras').length,3);
+    assert.doesNotMatch(JSON.stringify(activities),/Gaze|Algodão|QA|caixa|pacote|Teste/);
+    const managerData = await report(salto, managerId);
+    assert.equal(managerData.length,1);
+    assert.equal(managerData[0].action,'Pedido aprovado');
+    assert.equal(managerData[0].area,'Pedidos');
+  });
+
+  await t.test('catálogo compartilhado preserva alterações reais sem escolher unidade por suposição', async () => {
+    await enter(oldSession);
+    const shared = await save('Item de teste comum');
+    await scalar("public.save_material($1,$2,'Item de teste comum','','caixa',false)", [shared, category]);
+    await scalar("public.save_material($1,$2,'Item atualizado','','caixa',false)", [shared, category]);
+    await owner();
+    const events = await db.query('select unit_id, kind from private.cpe_catalog_activity where actor_id=$1 order by kind',
+      [full.subject]);
+    assert.deepEqual(events.rows,[{unit_id:null,kind:'create'},{unit_id:null,kind:'edit'}]);
+    await db.exec('set role anon');
+    const rows=await scalar("public.hub_team_metrics('sterya',repeat('x',43),$1,$2,current_date-1,current_date+1)",
+      [[salto,sorocaba],[full.subject]]);
+    assert.ok(!rows.some(row=>row.area==='Catálogo'));
   });
 
   await t.test('o cadastro não acompanha troca de unidade e a revogação vale na sessão aberta', async () => {
