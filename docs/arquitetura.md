@@ -55,3 +55,14 @@ Nunca registre senha, código em texto puro, token de sessão ou chave privilegi
 ## Carga do painel
 
 A consulta do perfil inclui o nome da clínica pelo vínculo do banco, sob as mesmas políticas de leitura de perfil e clínica. A Visão geral inicia em paralelo os indicadores por situação, a contagem anual e a consulta das unidades. As contagens de cada unidade começam assim que a lista de unidades chega.
+
+## Consulta de compras pelo LYVRA
+
+O servidor do LYVRA consulta `public.lyvra_purchases(p_business text, p_after uuid default null)` pelo PostgREST do STERYA. A [migração](../supabase/migrations/) tem sufixo `_lyvra_purchases.sql`. Para o cliente HTTP, use apenas a chave publicável do projeto e o cabeçalho adicional `x-lyvra-purchases-key`. O cliente deve rodar no servidor. Nunca coloque a credencial dedicada no navegador, em documentação, nos logs ou no repositório.
+
+1. Gere no servidor do LYVRA uma credencial aleatória exclusiva de 32 bytes representada por 64 dígitos hexadecimais. Calcule SHA-256 do texto hexadecimal em UTF-8 e forneça ao STERYA apenas o digest de 32 bytes.
+2. Em ambiente administrativo seguro, provisione `private.lyvra_purchases_auth` com uma linha por unidade aprovada. Grave a clínica, a unidade, o identificador de empresa verificado nas duas bases e o digest em `token_sha256`. A implantação inicia com acesso bloqueado. As regras do Hub, do laboratório e da equipe continuam independentes.
+3. Confirme a correspondência entre empresa e unidade. A RPC exige a clínica Casal Odonto e o vínculo atual em `units.clinicorp_business_id`. Mudança de mapeamento, ausência de autorização e credencial inválida retornam o mesmo erro `PT403`. Remover a autorização da unidade interrompe o acesso. Para rotacionar, substitua o digest e a credencial somente nos servidores correspondentes.
+4. A resposta tem `business`, `items` e `more`. Cada item contém `id`, `code`, `reference` opcional, `date` e `status`. Leia até 200 por página em ordem de UUID. Enquanto `more` for verdadeiro, use o último UUID como cursor exclusivo. Reinicie sem cursor em cada ciclo, pois UUIDs novos podem anteceder os já lidos. Aceite a sincronização da unidade somente ao terminar todas as páginas e concilie por empresa e UUID, preservando o vínculo em novas leituras.
+
+O [teste PostgreSQL isolado](../tests/run-lyvra-purchases.mjs) usa empresas, pedidos e credenciais fictícios. Execute `node tests/run-lyvra-purchases.mjs` com PGlite instalado ou com `PGLITE_MODULE` apontando para o arquivo de entrada local do módulo.
